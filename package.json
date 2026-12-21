@@ -11,5 +11,10 @@
     "test": "node --test",
     "demo": "node src/cli.js run --id demo --dry-run",
     "report": "node src/cli.js report"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.9.0",
+    "@future-agi/omega-memory": "^1.9.0",
+    "@future-agi/omega-sdk": "^1.9.0"
   }
 }

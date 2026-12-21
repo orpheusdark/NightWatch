@@ -13,4 +13,4 @@ async function refresh(){try{const res=await fetch('/api/runs');if(!res.ok)throw
 function theme(light){document.body.classList.toggle('light',light);$('theme').textContent=light?'Long night':'Winter dawn';$('theme').setAttribute('aria-pressed',String(light));}
 try{theme(localStorage.getItem('nw-theme')==='light');}catch{theme(false);}
 $('theme').addEventListener('click',()=>{const light=!document.body.classList.contains('light');theme(light);try{localStorage.setItem('nw-theme',light?'light':'dark');}catch{}});
-$('refresh').addEventListener('click',refresh);refresh();setInterval(refresh,5000);
+$('refresh').addEventListener('click',()=>{void refresh();});void refresh();setInterval(()=>{void refresh();},5000);

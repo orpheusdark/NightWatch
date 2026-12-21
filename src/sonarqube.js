@@ -1,0 +1,17 @@
+const base = () => process.env.NIGHTWATCH_SONAR_URL || 'https://sonarcloud.io';
+const project = () => process.env.NIGHTWATCH_SONAR_PROJECT || 'orpheusdark_NightWatch';
+const headers = () => process.env.NIGHTWATCH_SONAR_TOKEN ? { Authorization: `Bearer ${process.env.NIGHTWATCH_SONAR_TOKEN}` } : {};
+
+export async function readSonarOpenIssues({ signal } = {}) {
+  const response = await fetch(`${base().replace(/\/$/, '')}/api/issues/search?componentKeys=${encodeURIComponent(project())}&resolved=false&branch=main`, { headers: headers(), signal });
+  if (!response.ok) return { status: 'unknown', reason: `SonarQube HTTP ${response.status}` };
+  const data = await response.json();
+  return { status: 'observed', total: data.total ?? null, issues: (data.issues ?? []).map(({ key, rule, severity, component, message, line }) => ({ key, rule, severity, component, message, line })) };
+}
+
+export async function readSonarQualityStatus({ signal } = {}) {
+  const response = await fetch(`${base().replace(/\/$/, '')}/api/qualitygates/project_status?projectKey=${encodeURIComponent(project())}&branch=main`, { headers: headers(), signal });
+  if (!response.ok) return { status: 'unknown', reason: `SonarQube HTTP ${response.status}` };
+  const data = await response.json();
+  return { status: 'observed', qualityGate: data.projectStatus?.status ?? 'unknown', conditions: data.projectStatus?.conditions ?? [] };
+}

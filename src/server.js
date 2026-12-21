@@ -9,7 +9,10 @@ async function snapshot(){
   const names=await readdir(root).catch(e=>{if(e.code==='ENOENT')return [];throw e;});
   const runs=[];
   for(const name of names.filter(n=>/^[a-zA-Z0-9_-]{1,80}\.json$/.test(n)).slice(0,200)){
-    const s=JSON.parse(await readFile(join(root,name),'utf8'));
+    const data=await readFile(join(root,name),'utf8');
+    let s;
+    try { s=JSON.parse(data); } catch { continue; }
+    if (!s || typeof s.id!=='string' || !Array.isArray(s.completed)) continue;
     runs.push({id:s.id,mode:s.mode,status:s.status,startedAt:s.startedAt,finishedAt:s.finishedAt,completed:s.completed,failedStage:s.failedStage,verification:s.results?.verify?{tests:s.results.verify.tests,sonarQualityGate:s.results.verify.sonarQualityGate}:null});
   }
   return {runs:runs.sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt))),updatedAt:new Date().toISOString()};

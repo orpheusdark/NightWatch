@@ -4,7 +4,7 @@
 
 NightWatch inspects a local repository, finds actionable maintenance work, delegates bounded code changes to **Tirion**, verifies the result with tests and **SonarQube Cloud**, and prepares an evidence-backed morning handover. **Omega** is the intended agent runtime for orchestrating its long-lived crew and durable execution.
 
-> **Current state:** foundation and deterministic checkpointed workflow. The Omega runtime adapter, live SonarQube integration, and Tirion execution require setup and validation before the hackathon run. Do not mistake simulation output for a verified autonomous six-hour run.
+> **Current state:** the deterministic demo and a read-only Omega inspection workflow with a durable checkpoint. The public SonarQube Cloud project is linked and its analysis results can be read directly. Tirion has authored the first integration, while automated remodeling and a six-hour live run remain to be completed.
 
 ## Core workflow
 
@@ -30,6 +30,15 @@ npm run demo
 ```
 
 The demo is **dry-run only** and never changes another repository. Files are written under `runs/`. Use `npm run report -- --id demo` to regenerate the report.
+
+## Read-only Omega inspection
+
+```bash
+node src/cli.js run --id inspection --omega --stop-after scout
+node src/cli.js run --id inspection --omega
+```
+
+The first command saves a Scout checkpoint and pauses. The second resumes its quality triage using the recorded checkpoint. This mode reads the local inventory and optionally reads SonarQube; it performs no automated code changes. The public [NightWatch SonarQube project](https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch) is the default. Override NIGHTWATCH_SONAR_URL and NIGHTWATCH_SONAR_PROJECT for another project; set NIGHTWATCH_SONAR_TOKEN privately only when authentication is required.
 
 ## Live integration setup
 

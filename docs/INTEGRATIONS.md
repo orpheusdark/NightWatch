@@ -6,7 +6,7 @@ Install from https://github.com/tirioncode/tirion and configure its model provid
 
 ## Omega
 
-Install Node >=22.18.0; `npm i -g @future-agi/omega`; `omega setup`. Runtime libraries are **`@future-agi/omega-core`**, **`@future-agi/omega-sdk`**, and **`@future-agi/omega-memory`**, not the older `@omega` namespace. API and package versions must be checked at integration time. Current scaffold does not yet execute through Omega.
+Install Node >=22.18.0; `npm i -g @future-agi/omega`; `omega setup`. Runtime libraries are **`@future-agi/omega-core`**, **`@future-agi/omega-sdk`**, and **`@future-agi/omega-memory`**, not the older `@omega` namespace. API and package versions must be checked at integration time. A read-only inspection now executes through Omega 1.9.0 and saves checkpoints under runs/omega. Automated model-driven remediation remains to be integrated.
 
 ## SonarQube Cloud
 
