@@ -13,6 +13,7 @@ let selectedStage = 'scout';
 let listSignature = '';
 let refreshing = false;
 let requestedRun = null;
+let followWatch = true;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -152,6 +153,7 @@ function selectStage(stage, focus = true) {
 }
 
 function selectRun(id) {
+  followWatch = false;
   selectedRun = id;
   $('run-select').value = id;
   listSignature = '';
@@ -177,6 +179,175 @@ function renderList(runs) {
   }));
 }
 
+const severityOrder = ['BLOCKER', 'CRITICAL', 'HIGH', 'MAJOR', 'MEDIUM', 'MINOR', 'LOW', 'INFO'];
+let issueFilter = 'ALL';
+let operationsSignature = '';
+let recoverySignature = '';
+let lastDispatchRun = null;
+let eventsInitialized = false;
+const observedDispatches = new Set();
+
+function issueSeverity(issue) {
+  return String(issue.severity ?? 'UNKNOWN').toUpperCase();
+}
+
+function criticalIssue(issue) {
+  return ['BLOCKER', 'CRITICAL'].includes(issueSeverity(issue)) ||
+    (issue.impacts ?? []).some(impact => String(impact.softwareQuality).toUpperCase() === 'SECURITY' &&
+      ['BLOCKER', 'HIGH'].includes(String(impact.severity).toUpperCase()));
+}
+
+function securityIssue(issue) {
+  return issue.type === 'VULNERABILITY' || (issue.impacts ?? []).some(impact => impact.softwareQuality === 'SECURITY');
+}
+
+function checkpointEvents(run) {
+  return (run?.events ?? []).filter(event => event.type === 'stage_completed' && stations[event.stage]);
+}
+
+function dispatchRoutes(run) {
+  const events = checkpointEvents(run);
+  return events.slice(1).map((event, index) => ({
+    runId: run.id, from: events[index].stage, to: event.stage, at: event.at,
+    key: [run.id, event.stage, event.at].join('|')
+  }));
+}
+
+function sendRavens(routes, replay = false) {
+  if (!routes.length) return;
+  document.dispatchEvent(new CustomEvent('nightwatch:dispatches', { detail: { routes, replay } }));
+  const route = routes[0];
+  $('dispatch-status').textContent = (replay ? 'Replay · ' : 'New dispatch · ') +
+    stations[route.from].title + ' → ' + stations[route.to].title + ' · ' + displayDate(route.at);
+}
+
+function observeDispatches() {
+  const selected = currentRun();
+  const incoming = [];
+  for (const run of snapshot.runs) {
+    for (const route of dispatchRoutes(run)) {
+      if (observedDispatches.has(route.key)) continue;
+      observedDispatches.add(route.key);
+      if (eventsInitialized && run.id === selected?.id) incoming.push(route);
+    }
+  }
+  eventsInitialized = true;
+  sendRavens(incoming);
+}
+
+function renderWarTable(run, issues, critical, completeEvidence) {
+  const signal = $('signal-status');
+  const securityCount = critical.filter(securityIssue).length;
+  const signalText = critical.length
+    ? 'Signal fires lit · ' + critical.length + ' critical finding(s) · ' + securityCount + ' security'
+    : 'Signal fires dark · ' + (completeEvidence ? 'No critical findings' : 'Evidence incomplete');
+  if (signal.textContent !== signalText) signal.textContent = signalText;
+  signal.dataset.lit = String(critical.length > 0);
+  const candidate = run?.stages?.scout?.candidate;
+  const counts = ['ALL', ...severityOrder.filter(level => ['BLOCKER', 'CRITICAL', 'MAJOR', 'MINOR', 'INFO'].includes(level) || issues.some(issue => issueSeverity(issue) === level))];
+  $('issue-counts').replaceChildren(...counts.map(severity => {
+    const count = severity === 'ALL' ? issues.length : issues.filter(issue => issueSeverity(issue) === severity).length;
+    const button = element('button', '', 'issue-count');
+    button.type = 'button';
+    button.dataset.severity = severity;
+    button.setAttribute('aria-pressed', String(severity === issueFilter));
+    button.append(element('small', severity), element('strong', completeEvidence || count ? String(count) : '—'));
+    button.addEventListener('click', () => {
+      issueFilter = severity;
+      operationsSignature = '';
+      renderOperations(currentRun());
+      [...$('issue-counts').children].find(item => item.dataset.severity === severity)?.focus();
+    });
+    return button;
+  }));
+  const rank = issue => severityOrder.indexOf(issueSeverity(issue)) < 0 ? severityOrder.length : severityOrder.indexOf(issueSeverity(issue));
+  const ordered = issues.filter(issue => issueFilter === 'ALL' || issueSeverity(issue) === issueFilter);
+  ordered.sort((a, b) => $('issue-order').value === 'file' ? String(a.component).localeCompare(String(b.component)) : rank(a) - rank(b));
+  $('issues').replaceChildren(...ordered.map(issue => {
+    const card = element('article', '', 'issue-card');
+    card.dataset.severity = issueSeverity(issue);
+    const headline = element('div', '', 'issue-title');
+    headline.append(element('strong', (issue.rule ?? 'Unknown rule') + ' · ' + issueSeverity(issue)));
+    if (candidate?.key && candidate.key === issue.key) headline.append(element('span', 'Selected for repair', 'candidate-tag'));
+    card.append(headline, element('p', issue.message ?? 'No message recorded'),
+      element('small', (issue.component ?? 'Unknown source') + (issue.line ? ':' + issue.line : '') + ' · ' + (issue.type ?? 'Type not recorded')));
+    return card;
+  }));
+  if (!ordered.length) {
+    const message = issues.length ? 'No findings match this severity.' :
+      completeEvidence && run?.openIssues === 0 ? 'The realm is clear. No open findings in this patrol.' : 'No issue details available for this patrol.';
+    $('issues').append(element('p', message, 'operation-empty'));
+  }
+  $('issue-summary').textContent = run?.openIssues == null ? 'SonarQube evidence unavailable' :
+    run.openIssues + ' open findings · ' + issues.length + ' recorded · ' + (candidate ? 'Repair candidate selected' : 'No selected repair');
+  $('source-revision').textContent = 'Patrol ' + (run?.id ?? '—') + ' · Revision ' + (run?.stages?.scout?.revision ?? 'not recorded');
+}
+
+function renderMemory(run) {
+  const events = run?.events ?? [];
+  const resumed = events.filter(event => event.type === 'run_resumed');
+  const recoveryRuns = snapshot.runs.filter(item => (item.events ?? []).some(event => event.type === 'run_resumed'));
+  const signature = JSON.stringify(recoveryRuns.map(item => [item.id, item.status]));
+  if (signature !== recoverySignature) {
+    recoverySignature = signature;
+    const placeholder = element('option', recoveryRuns.length ? 'Select a recovery record' : 'No recovery records');
+    placeholder.value = '';
+    $('recovered-runs').replaceChildren(placeholder, ...recoveryRuns.map(item => {
+      const option = element('option', item.id + ' · ' + item.status);
+      option.value = item.id;
+      return option;
+    }));
+  }
+  $('recovered-runs').value = recoveryRuns.some(item => item.id === run?.id) ? run.id : '';
+  const labels = { run_started: 'Watch began', run_resumed: 'Watch resumed from checkpoint', run_failed: 'Watch interrupted', run_completed: 'Watch completed', run_paused: 'Watch paused', run_recovered: 'Watch recovered', recovery_attempted: 'Recovery attempted' };
+  const rows = events.map(event => {
+    const stage = stations[event.stage];
+    const row = element(stage ? 'button' : 'div', '', 'checkpoint');
+    row.dataset.kind = event.type;
+    row.append(element('strong', stage ? stage.title + ' · checkpoint saved' : labels[event.type] ?? event.type),
+      element('small', displayDate(event.at)));
+    if (stage) {
+      row.type = 'button';
+      row.addEventListener('click', () => {
+        selectStage(event.stage);
+        $('fortress').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      });
+    }
+    return row;
+  });
+  $('checkpoint-trail').replaceChildren(...rows);
+  if (!rows.length) $('checkpoint-trail').append(element('p', 'No recorded checkpoint events.', 'operation-empty'));
+  $('memory-status').textContent = checkpointEvents(run).length + ' saved checkpoints · ' +
+    resumed.length + ' resume event(s) · ' + (resumed.length ? run.status === 'completed' ? 'Recovered and completed' : 'Recovery ' + run.status : 'No resume recorded');
+  const download = $('download-events');
+  download.href = run && events.length ? '/api/run/' + encodeURIComponent(run.id) + '/events' : '#memory-tree';
+  download.setAttribute('aria-disabled', String(!run || !events.length));
+}
+
+function renderOperations(run) {
+  const issues = Array.isArray(run?.issues) ? run.issues : [];
+  const critical = issues.filter(criticalIssue);
+  const completeEvidence = Number.isFinite(run?.openIssues) && run.openIssues === issues.length;
+  const lit = critical.length > 0;
+  $('fortress-scene').classList.toggle('critical-lit', lit);
+  document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit } }));
+  audio.setFire(lit);
+  const signature = JSON.stringify([run?.id, run?.status, run?.openIssues, issues, run?.events, issueFilter, $('issue-order').value, snapshot.runs.map(item => [item.id, item.status, item.events?.length])]);
+  if (signature !== operationsSignature) {
+    operationsSignature = signature;
+    renderWarTable(run, issues, critical, completeEvidence);
+    renderMemory(run);
+  }
+  const routes = dispatchRoutes(run);
+  $('replay-ravens').disabled = !routes.length;
+  if (lastDispatchRun !== run?.id) {
+    lastDispatchRun = run?.id;
+    document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
+    const route = routes.at(-1);
+    $('dispatch-status').textContent = route ? 'Recorded dispatch · ' + stations[route.from].title + ' → ' + stations[route.to].title : 'Awaiting the next checkpoint';
+  }
+}
+
 function renderHandover(run) {
   renderProse($('report'), run?.report || run?.reason || (run ? 'The Maester has not recorded a model-generated handover for this patrol.' : 'Select a patrol to read the generated dispatch.'));
   $('findings').replaceChildren(...(run?.issues ?? []).map(issue => {
@@ -196,9 +367,12 @@ function renderHandover(run) {
 
 function render() {
   const { runs, shifts } = snapshot;
-  if (requestedRun && runs.some(run => run.id === requestedRun)) { selectedRun = requestedRun; requestedRun = null; }
+  if (requestedRun && runs.some(run => run.id === requestedRun)) { selectedRun = requestedRun; requestedRun = null; followWatch = false; }
+  if (followWatch) selectedRun = runs[0]?.id ?? null;
   const run = currentRun();
   selectedRun = run?.id ?? null;
+  $('follow-watch').setAttribute('aria-pressed', String(followWatch));
+  $('follow-watch').textContent = followWatch ? 'Following latest' : 'Follow latest';
   const measured = runs.find(item => item.mainGate && item.mainGate !== 'unknown');
   const gate = measured?.mainGate;
   $('gate').textContent = gateLabel(gate);
@@ -220,6 +394,7 @@ function render() {
   renderList(runs);
   selectStage(selectedStage, false);
   renderHandover(run);
+  renderOperations(run);
 }
 
 async function refresh() {
@@ -232,6 +407,7 @@ async function refresh() {
     $('connection').textContent = 'The Watch is connected';
     $('runtime-dot').classList.add('connected');
     render();
+    observeDispatches();
   } catch {
     $('connection').textContent = 'The Watch is disconnected';
     $('runtime-dot').classList.remove('connected');
@@ -268,6 +444,111 @@ $('run-select').addEventListener('change', event => selectRun(event.target.value
 $('refresh').addEventListener('click', () => { void refresh(); });
 $('run-inspection').addEventListener('click', () => { void startOperation(false); });
 $('run-live').addEventListener('click', () => { void startOperation(true); });
+$('issue-order').addEventListener('change', () => renderOperations(currentRun()));
+$('recovered-runs').addEventListener('change', event => { if (event.target.value) selectRun(event.target.value); });
+$('replay-ravens').addEventListener('click', () => {
+  document.getElementById('reset-map').click();
+  document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
+  sendRavens(dispatchRoutes(currentRun()), true);
+});
+
+function createAmbientAudio() {
+  let context, master, fire, enabled = false, lit = false;
+  const toggle = $('audio-toggle');
+  function noiseBuffer() {
+    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let previous = 0;
+    for (let i = 0; i < samples.length; i++) {
+      previous = (previous + (Math.random() * 2 - 1) * .02) / 1.02;
+      samples[i] = previous * 4;
+    }
+    return buffer;
+  }
+  function initialize() {
+    context = new AudioContext();
+    master = context.createGain();
+    master.gain.value = .25;
+    master.connect(context.destination);
+    const wind = context.createBufferSource();
+    wind.buffer = noiseBuffer();
+    wind.loop = true;
+    const lowpass = context.createBiquadFilter();
+    lowpass.type = 'lowpass'; lowpass.frequency.value = 450;
+    wind.connect(lowpass).connect(master);
+    wind.start();
+    const gust = context.createOscillator();
+    gust.frequency.value = 1 / 18;
+    const gustDepth = context.createGain();
+    gustDepth.gain.value = 160;
+    gust.connect(gustDepth).connect(lowpass.frequency);
+    gust.start();
+    const crackle = context.createBufferSource();
+    const crackleBuffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
+    const samples = crackleBuffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      if (Math.random() < .004) samples[i] = Math.random() * 2 - 1;
+    }
+    crackle.buffer = crackleBuffer; crackle.loop = true;
+    fire = context.createGain(); fire.gain.value = 0;
+    crackle.connect(fire).connect(master); crackle.start();
+  }
+  function setFire(next) {
+    lit = next;
+    if (fire) fire.gain.setTargetAtTime(lit ? .32 : 0, context.currentTime, .08);
+  }
+  function raven() {
+    if (!enabled || !context || context.state !== 'running') return;
+    const t = context.currentTime;
+    const oscillator = context.createOscillator();
+    const tone = context.createBiquadFilter();
+    tone.type = 'bandpass'; tone.frequency.value = 850;
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(165, t);
+    oscillator.frequency.exponentialRampToValueAtTime(87, t + .28);
+    const volume = context.createGain();
+    volume.gain.setValueAtTime(.001, t);
+    volume.gain.linearRampToValueAtTime(.10, t + .035);
+    volume.gain.exponentialRampToValueAtTime(.001, t + .3);
+    oscillator.connect(tone).connect(volume).connect(master);
+    oscillator.start(t); oscillator.stop(t + .31);
+  }
+  toggle.addEventListener('click', async () => {
+    try {
+      enabled = !enabled;
+      if (enabled) {
+        if (!context) initialize();
+        await context.resume();
+        setFire(lit);
+      } else if (context) {
+        await context.suspend();
+      }
+      toggle.setAttribute('aria-pressed', String(enabled));
+      toggle.textContent = enabled ? 'Sound on' : 'Sound off';
+    } catch {
+      enabled = false;
+      toggle.setAttribute('aria-pressed', 'false');
+      toggle.textContent = 'Sound unavailable';
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!context || !enabled) return;
+    if (document.hidden) void context.suspend();
+    else void context.resume();
+  });
+  document.addEventListener('nightwatch:raven-in-flight', raven);
+  return { setFire };
+}
+const audio = createAmbientAudio();
+$('follow-watch').addEventListener('click', () => {
+  followWatch = !followWatch;
+  render();
+});
+document.addEventListener('nightwatch:raven-in-flight', event => {
+  const route = event.detail.route;
+  $('dispatch-status').textContent = (route.replay ? 'Replay · ' : 'New dispatch · ') +
+    stations[route.from].title + ' → ' + stations[route.to].title + ' · ' + displayDate(route.at);
+});
 void refresh();
 setInterval(() => { void refresh(); }, 4000);
 

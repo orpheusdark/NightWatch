@@ -87,6 +87,88 @@ function startScene() {
     return { source, destination, path, material, signal };
   });
 
+  function flameTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const context = canvas.getContext('2d');
+    const gradient = context.createRadialGradient(32, 38, 2, 32, 32, 31);
+    gradient.addColorStop(0, '#fff1bc');
+    gradient.addColorStop(.25, '#ffae53');
+    gradient.addColorStop(.55, '#e34e21a0');
+    gradient.addColorStop(1, '#b93e1000');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(canvas);
+  }
+  const fireMap = flameTexture();
+  const beacons = nodes.filter(node => ['scout', 'verify'].includes(node.stage)).map(node => {
+    const group = new THREE.Group();
+    group.position.copy(node.group.position).add(new THREE.Vector3(0, .33, .14));
+    const sprites = Array.from({ length: 12 }, (_, index) => {
+      const material = new THREE.SpriteMaterial({ map: fireMap, color: index < 4 ? 0xffd18f : 0xff8d41, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const sprite = new THREE.Sprite(material);
+      group.add(sprite);
+      return { sprite, index };
+    });
+    scene.add(group);
+    group.visible = false;
+    return { group, sprites };
+  });
+
+  function makeRaven() {
+    const bird = new THREE.Group();
+    const dark = new THREE.MeshBasicMaterial({ color: 0x0b111b, side: THREE.DoubleSide, depthWrite: false });
+    const outline = new THREE.LineBasicMaterial({ color: 0x7a94a3, transparent: true, opacity: .75 });
+    function shapePart(points, target, material = dark) {
+      const shape = new THREE.Shape();
+      shape.moveTo(...points[0]);
+      for (const point of points.slice(1)) shape.lineTo(...point);
+      shape.closePath();
+      target.add(new THREE.Mesh(new THREE.ShapeGeometry(shape), material));
+      const vectorPoints = [...points, points[0]].map(([x, y]) => new THREE.Vector3(x, y, .008));
+      target.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(vectorPoints), outline));
+    }
+    shapePart([[-.55,0],[-.22,.10],[.10,.13],[.29,.10],[.42,.04],[.53,0],[.40,-.04],[.29,-.10],[.10,-.13],[-.22,-.10]], bird);
+    const wings = [-1, 1].map(side => {
+      const wing = new THREE.Group();
+      const points = [[.13,.02],[.02,.26],[-.18,.52],[-.65,.72],[-.47,.47],[-.67,.53],[-.44,.30],[-.58,.32],[-.27,.12],[-.10,.01]];
+      shapePart(points.map(([x, y]) => [x, y * side]), wing);
+      bird.add(wing);
+      return { wing, side };
+    });
+    bird.scale.setScalar(.95);
+    bird.visible = false;
+    scene.add(bird);
+    return { bird, wings };
+  }
+
+  const raven = makeRaven();
+  let queue = [], flight = null;
+  let signalLit = host.classList.contains('critical-lit');
+  function cancelFlights() {
+    queue = [];
+    flight = null;
+    raven.bird.visible = false;
+  }
+  function dispatch(routes, replay) {
+    if (!motionPreference.matches) queue.push(...routes.map(route => ({ ...route, replay })));
+  }
+  function startFlight(now) {
+    const route = queue.shift();
+    if (!route) return;
+    const source = nodes.find(node => node.stage === route.from);
+    const destination = nodes.find(node => node.stage === route.to);
+    if (!source || !destination) return;
+    const a = source.group.position.clone().add(new THREE.Vector3(0,.35,1.1));
+    const b = destination.group.position.clone().add(new THREE.Vector3(0,.35,1.1));
+    const middle = a.clone().lerp(b,.5);
+    middle.y = Math.min(4.7, middle.y + 1.7);
+    middle.z = 1.65;
+    flight = { path: new THREE.QuadraticBezierCurve3(a,middle,b), started: now, duration: 2100 };
+    raven.bird.visible = true;
+    document.dispatchEvent(new CustomEvent('nightwatch:raven-in-flight', { detail: { route } }));
+  }
+
   let width = 1, height = 1, desiredZoom = 1, viewCenter = new THREE.Vector2();
   const projected = new THREE.Vector3();
   const start = performance.now();
@@ -105,8 +187,11 @@ function startScene() {
     if (!node || width < 560 || motionPreference.matches) {
       viewCenter.set(0, 0); desiredZoom = 1;
     } else {
-      desiredZoom = 1.035;
-      viewCenter.set(THREE.MathUtils.clamp(node.group.position.x * .05, -.25, .25), THREE.MathUtils.clamp(node.group.position.y * .05, -.18, .18));
+      desiredZoom = 1.19;
+      const xLimit = Math.max(0, 10 - camera.right / desiredZoom);
+      const yLimit = Math.max(0, 5 - camera.top / desiredZoom);
+      viewCenter.set(THREE.MathUtils.clamp(node.group.position.x * .3, -xLimit, xLimit),
+        THREE.MathUtils.clamp(node.group.position.y * .3, -yLimit, yLimit));
     }
   }
   function update(states) {
@@ -147,6 +232,31 @@ function startScene() {
     if (!motionPreference.matches) {
       edges.forEach((edge, index) => { if (edge.signal.visible) edge.signal.position.copy(edge.path.getPoint((t * .45 + index * .13) % 1)); });
     }
+    for (const beacon of beacons) {
+      beacon.group.visible = signalLit;
+      if (!signalLit) continue;
+      for (const { sprite, index } of beacon.sprites) {
+        const phase = motionPreference.matches ? index / 12 : (t * (1.1 + index * .04) + index * .137) % 1;
+        sprite.position.set(Math.sin(index * 2.4 + phase * 2) * .18 * (1 - phase), phase * .66, .05);
+        sprite.scale.set(.28 * (1 - phase) + .07, .48 * (1 - phase) + .08, 1);
+        sprite.material.opacity = .85 * (1 - phase);
+      }
+    }
+    if (motionPreference.matches) cancelFlights();
+    else {
+      if (!flight && queue.length) startFlight(now);
+      if (flight) {
+        const progress = Math.min(1, (now - flight.started) / flight.duration);
+        raven.bird.position.copy(flight.path.getPoint(progress));
+        const tangent = flight.path.getTangent(progress);
+        raven.bird.rotation.z = Math.atan2(tangent.y, tangent.x);
+        for (const { wing, side } of raven.wings) wing.rotation.x = side * Math.sin(t * 13) * .75;
+        if (progress === 1) {
+          flight = null;
+          raven.bird.visible = false;
+        }
+      }
+    }
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
@@ -156,7 +266,7 @@ function startScene() {
   focus(activeStage);
   if (motionPreference.matches) renderer.render(scene, camera);
   requestAnimationFrame(animate);
-  return { update, focus };
+  return { update, focus, dispatch, cancelFlights, setSignal: lit => { signalLit = lit; } };
 }
 
 const controller = startScene();
@@ -164,3 +274,6 @@ if (!controller) { new ResizeObserver(sizeFallback).observe(host); sizeFallback(
 document.addEventListener('nightwatch:map-state', event => { stageStates = event.detail.states; controller?.update(stageStates); });
 document.addEventListener('nightwatch:focus', event => { activeStage = event.detail.stage; controller?.focus(activeStage); });
 document.getElementById('reset-map').addEventListener('click', () => { controller?.focus(null); });
+document.addEventListener('nightwatch:signal', event => controller?.setSignal(event.detail.lit));
+document.addEventListener('nightwatch:dispatches', event => controller?.dispatch(event.detail.routes, event.detail.replay));
+document.addEventListener('nightwatch:cancel-dispatches', () => controller?.cancelFlights());

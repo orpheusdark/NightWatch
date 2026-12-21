@@ -128,12 +128,12 @@ export async function delegateRepair(target, workspace, scout, plan) {
 
 export async function verifyRepair(build, scout, target) {
   async function runTests(workspace) {
-    const output = await command(process.execPath, ['--test', 'test/*.test.js'], workspace, 120_000);
+    const output = await command(process.execPath, ['--test', '--test-reporter=tap', 'test/*.test.js'], workspace, 120_000);
     const match = name => {
       const value = output.match(new RegExp(`^# ${name} (\\d+)\\r?$`, 'm'))?.[1];
       return value === undefined ? null : Number(value);
     };
-    return { command: 'node --test test/*.test.js', total: match('tests'), passed: match('pass'), failed: match('fail') };
+    return { command: 'node --test --test-reporter=tap test/*.test.js', total: match('tests'), passed: match('pass'), failed: match('fail') };
   }
   if (build.status !== 'candidate') {
     let tests = 'not executed';

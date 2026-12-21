@@ -10,17 +10,17 @@
   <script type="module" src="/scene.js"></script>
 </head>
 <body>
-  <canvas id="wall-weather" class="wall-weather" aria-hidden="true"></canvas>
+  <canvas id="wall-weather" class="wall-weather" role="presentation"></canvas>
   <a class="skip" href="#main">Skip to content</a>
   <header class="navigation">
     <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i></i><b></b></span><span>NightWatch<span class="brand-sub">AUTONOMOUS ENGINEERING</span></span></a>
-    <nav aria-label="Main navigation"><a href="#operations" aria-current="page">Castle Black</a><a href="#chronicles">The chronicles</a><a href="#handover">Raven dispatches</a></nav>
-    <div class="nav-right"><a class="repo" href="https://github.com/orpheusdark/NightWatch" target="_blank" rel="noopener noreferrer">NightWatch / main ↗</a><button class="theme" id="theme" type="button" aria-label="Toggle color theme"><span aria-hidden="true">◐</span><span id="theme-label">Light</span></button></div>
+    <nav aria-label="Main navigation"><a href="#operations" aria-current="page">Castle Black</a><a href="#war-table">War table</a><a href="#memory-tree">Memory tree</a><a href="#chronicles">Chronicles</a><a href="#handover">Raven dispatches</a></nav>
+    <div class="nav-right"><button class="theme" id="audio-toggle" type="button" aria-label="Toggle ambient sound" aria-pressed="false">Sound off</button><a class="repo" href="https://github.com/orpheusdark/NightWatch" target="_blank" rel="noopener noreferrer">NightWatch / main ↗</a><button class="theme" id="theme" type="button" aria-label="Toggle color theme"><span aria-hidden="true">◐</span><span id="theme-label">Light</span></button></div>
   </header>
   <main id="main">
     <section class="intro" id="operations">
-      <div><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>The long watch<span class="gold">.</span></h1><p class="lede">The realm rests. The Watch guards your code, from the first ranging to the morning raven.</p></div>
-      <div class="intro-actions"><label class="select-label" for="run-select">Select a watch record</label><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
+      <div><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>The long watch<span class="gold">.</span></h1><p class="lede">The realm rests. The Watch guards your code from the first ranging to the morning raven.</p></div>
+      <div class="intro-actions"><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
     </section>
 
     <section class="status-strip" aria-label="Live operations overview">
@@ -45,7 +45,7 @@
           </div>
           <div class="map-caption"><span class="map-coordinate">THE WATCH / LIVE OPERATIONS</span><span class="map-hint">Select a station to inspect its checkpoint</span></div>
         </div>
-        <div class="stage-rail" role="group" aria-label="Agent stages">
+        <div class="map-intelligence"><a id="signal-status" class="signal-status" href="#war-table">Signal fires · Awaiting evidence</a><p id="dispatch-status" class="dispatch-status" role="status">Awaiting a recorded dispatch</p><button id="replay-ravens" class="quiet" type="button" disabled>Replay dispatches</button></div><div class="stage-rail" role="group" aria-label="Agent stages">
           <button data-stage="scout" type="button" aria-pressed="false"><span class="stage-index">01</span><span><b>Scout</b><small data-stage-status="scout">Waiting</small></span></button>
           <button data-stage="plan" type="button" aria-pressed="false"><span class="stage-index">02</span><span><b>Plan</b><small data-stage-status="plan">Waiting</small></span></button>
           <button data-stage="build" type="button" aria-pressed="false"><span class="stage-index">03</span><span><b>Build</b><small data-stage-status="build">Waiting</small></span></button>
@@ -62,6 +62,23 @@
         <div id="station-action" class="station-action"></div>
       </article>
     </section>
+
+    <div class="operations-grid">
+      <section id="war-table" class="panel war-table" aria-label="SonarQube threat priorities">
+        <div class="war-table-hero"><p class="eyebrow">THE STEWARD'S INTELLIGENCE</p><h2>The war table</h2><p id="issue-summary" role="status">Awaiting a patrol record</p></div>
+        <div class="operation-content">
+          <div class="operation-heading"><label class="sort-label" for="issue-order">Order by <select id="issue-order"><option value="severity">Severity</option><option value="file">Source file</option></select></label><a class="operation-link" href="https://sonarcloud.io/project/issues?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer">SonarQube ↗</a></div>
+          <div id="issue-counts" class="issue-counts" role="group" aria-label="Filter findings by severity"></div>
+          <div id="issues" class="issue-list"></div>
+          <p id="source-revision" class="operation-source"></p>
+        </div>
+      </section>
+      <section id="memory-tree" class="panel memory-panel" aria-label="Durable checkpoint and recovery history">
+        <div class="memory-heading"><p class="eyebrow">THE MAESTER'S RECORD</p><h2>The frozen memory tree</h2><p id="memory-status" class="muted">Awaiting recorded checkpoints</p></div>
+        <div class="operation-heading"><label class="sort-label" for="recovered-runs">Recovered watches <select id="recovered-runs"><option value="">Select a recovery record</option></select></label><a id="download-events" class="operation-link" href="#memory-tree" aria-disabled="true">Event trail ↓</a></div>
+        <div id="checkpoint-trail" class="checkpoint-trail"></div>
+      </section>
+    </div>
 
     <section class="bottom-grid">
       <article id="chronicles" class="panel activity-panel">

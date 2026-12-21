@@ -87,6 +87,9 @@ select { appearance: auto; width: 100%; border: 1px solid var(--line); backgroun
 .map-pin[data-stage=build] .pin-text,.map-pin[data-stage=verify] .pin-text { left: auto; right: 34px; text-align: right; }
 .map-pin[aria-pressed=true] .pin-text { border-color: #d9b57d; color: #ffdcaa; }
 .map-pin:hover { color: #fff; border: 0; }
+.dispatch-status { position:absolute; right:16px; top:14px; z-index:4; color:#f1d2a1; font-size:10px; }
+#signal-status[data-lit=true] { color:#ffad64; text-shadow:0 0 9px #ff7b2d; }
+@keyframes ember { to { transform:translateY(-7px) scale(1.15); opacity:.65; } }
 @keyframes pin-pulse { 0%,100% { box-shadow: 0 0 0 5px #bd91453c, 0 0 14px #ffc57d; } 50% { box-shadow: 0 0 0 10px #bd914500, 0 0 24px #ffc57d; } }
 .map-caption { position: absolute; bottom: 12px; left: 17px; right: 17px; display: flex; justify-content: space-between; gap: 8px; color: #d9e1e5; z-index: 3; pointer-events: none; font-size: 10px; }
 .map-coordinate { font: 600 9px/1.5 monospace; letter-spacing: 1px; color: #d6b98d; }
@@ -113,6 +116,13 @@ select { appearance: auto; width: 100%; border: 1px solid var(--line); backgroun
 #station-evidence { margin-top: 9px; font-size: 11px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 175px; overflow: auto; }
 .station-action { margin-top: auto; display: grid; gap: 8px; padding-top: 16px; }
 .station-action a { color: var(--gold); font-size: 11px; padding: 9px 0; border-bottom: 1px solid var(--line); }.station-action a:hover { color: var(--text); }
+.war-table,.memory-panel { margin-top: 17px; }
+.sort-label { color:var(--muted); font-size:11px; display:flex; align-items:center; gap:8px; }
+.sort-label select { width:auto; padding:7px; }
+.issue-counts { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:15px 0; }
+.issue-count { padding:10px; background:var(--raised); border:1px solid var(--line); }
+.issue-count small,.issue-count strong { display:block; }.issue-count small { color:var(--muted); font-size:9px; }.issue-count strong { font:400 25px/1.1 Instrument,Georgia,serif; }
+.issue-list,.checkpoint-trail { display:grid; gap:7px; }.issue-card { display:grid; gap:4px; padding:11px; border:1px solid var(--line); border-radius:5px; }.issue-card strong { color:var(--cold); }.issue-card small { color:var(--muted); overflow-wrap:anywhere; }.checkpoint { display:flex; justify-content:space-between; text-align:left; }.checkpoint small { color:var(--muted); }
 .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; margin-top: 25px; }
 .panel { padding: 23px; }.panel .section-title { padding: 0; }
 .muted { color: var(--muted); font-size: 12px; }.activity-panel #notice { padding: 18px 0; }
@@ -153,3 +163,108 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 @media (prefers-reduced-motion: reduce) {
   .wall-weather { display: none; }
 }
+.map-intelligence { display:flex; align-items:center; flex-wrap:wrap; gap:9px 15px; padding:12px 15px; border-bottom:1px solid var(--line); background:var(--bg); }
+.signal-status { color:var(--muted); font-size:11px; font-weight:700; display:flex; align-items:center; gap:7px; }
+.signal-status::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--idle); }
+.signal-status[data-lit=true] { color:var(--danger); }
+.signal-status[data-lit=true]::before { background:#ff8d49; box-shadow:0 0 10px #ff8949; }
+.signal-status:hover { color:var(--gold); }
+.map-intelligence .dispatch-status { position:static; color:var(--muted); padding:0; background:none; font-size:10px; flex:1; min-width:150px; }
+.map-intelligence button { margin-left:auto; }
+.operations-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:17px; margin-top:17px; }
+.operations-grid .panel { margin:0; }
+.war-table { padding:0; }
+.war-table-hero { padding:24px; min-height:158px; display:flex; flex-direction:column; justify-content:end; background:linear-gradient(90deg,#081019ee,#08101968),url('/assets/warroom.webp') center 47%/cover; color:#f2ede1; }
+.war-table-hero h2,.memory-heading h2 { font:400 clamp(29px,3.1vw,44px)/1.07 Instrument,Georgia,serif; margin:6px 0 10px; }
+.war-table-hero p:last-child { color:#d2dce0; font-size:12px; }
+.operation-content { padding:20px 23px; }
+.operation-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.operation-link { font-size:11px; color:var(--gold); font-weight:650; }
+.operation-link[aria-disabled=true] { opacity:.45; pointer-events:none; }
+.issue-counts { grid-template-columns:repeat(auto-fit,minmax(60px,1fr)); gap:6px; }
+.issue-count { text-align:left; border-radius:5px; min-width:0; }
+.issue-count[aria-pressed=true] { border-color:var(--gold); background:var(--gold-soft); }
+.issue-count[data-severity=CRITICAL] strong,.issue-count[data-severity=BLOCKER] strong { color:var(--danger); }
+.issue-card { background:var(--raised); border-left:2px solid var(--cold); }
+.issue-card[data-severity=BLOCKER],.issue-card[data-severity=CRITICAL] { border-left-color:var(--danger); }
+.issue-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; }
+.issue-card p { font-size:12px; overflow-wrap:anywhere; }
+.candidate-tag { border:1px solid var(--gold); color:var(--gold); border-radius:16px; padding:3px 7px; font-size:10px; }
+.operation-empty { color:var(--muted); padding:18px; border:1px dashed var(--line); border-radius:5px; font-size:12px; }
+.operation-source { color:var(--muted); font-size:10px; margin-top:15px; overflow-wrap:anywhere; }
+.memory-panel { background:radial-gradient(ellipse at 0% 20%,color-mix(in srgb,var(--cold) 9%,transparent),transparent 65%),var(--surface); }
+.memory-heading { margin-bottom:20px; }
+.memory-panel .sort-label { flex-wrap:wrap; }
+.memory-panel select { max-width:100%; }
+.checkpoint-trail { position:relative; border-left:1px solid var(--cold); padding-left:19px; margin:20px 0 0 6px; max-height:410px; overflow:auto; }
+.checkpoint { position:relative; display:flex; align-items:center; gap:10px; background:var(--raised); border:1px solid var(--line); border-radius:5px; padding:10px; text-align:left; }
+.checkpoint::before { content:''; position:absolute; width:19px; height:1px; background:var(--cold); left:-20px; top:50%; }
+.checkpoint::after { content:''; position:absolute; border-radius:50%; width:7px; height:7px; background:var(--cold); left:-24px; top:calc(50% - 3px); box-shadow:0 0 9px color-mix(in srgb,var(--cold) 75%,transparent); }
+.checkpoint strong { font-weight:650; font-size:12px; }
+.checkpoint small { text-align:right; font-size:10px; white-space:nowrap; }
+.checkpoint[data-kind=run_resumed] { border-color:var(--gold); }
+.checkpoint[data-kind=run_failed] { border-color:var(--danger); }
+.checkpoint[data-kind=run_completed] { border-color:var(--success); }
+@media(max-width:850px) { .operations-grid { grid-template-columns:1fr; } }
+@media(max-width:640px) { .map-intelligence{padding:10px;gap:8px;} .map-intelligence .dispatch-status{order:3;flex-basis:100%;} .operation-content{padding:15px;} .war-table-hero{padding:19px;} .checkpoint{flex-wrap:wrap;} .checkpoint small{text-align:left;white-space:normal;} }
+/* The commander's banner and the Maester's winter archive use original renders. */
+.intro {
+  position:relative;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:clamp(310px,26vw,410px);
+  padding:clamp(24px,4vw,62px);
+  gap:23px;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid #46535e;
+  border-radius:8px;
+  background:linear-gradient(90deg,#08121bea 0%,#0a141bc0 47%,#0b141b10 78%),url('/assets/banner.webp') right center/cover;
+  box-shadow:inset 0 0 0 4px #0e1c2690,inset 0 0 0 5px #71828d40;
+  color:#f6eee0;
+}
+.intro::before,.intro::after {
+  content:'';
+  position:absolute;
+  width:28px;height:28px;
+  border:1px solid #a8b3b680;
+  pointer-events:none;
+}
+.intro::before { top:12px;left:12px;border-right:0;border-bottom:0; }
+.intro::after { bottom:12px;right:12px;border-left:0;border-top:0; }
+.intro .eyebrow,.intro .lede,.intro .select-label,.intro .action-status { color:#ced7da; }
+.intro .lede { max-width:600px; }
+.intro h1 { font-size:clamp(54px,7.1vw,112px); text-shadow:0 3px 24px #050a10b0; }
+.intro .gold { color:#d1ad78; }
+.intro-actions { width:min(100%,392px); }
+.intro-actions select,.intro-actions .secondary { background:#131e29e8;border-color:#6c7c8870;color:#eeeae2; }
+.intro-actions .primary { color:#12171a;border-color:#d1ad78;background:#d1ad78; }
+.intro-actions .primary:hover { background:#f0d4a5; }
+.war-table-hero,.memory-heading,.handover-art { box-shadow:inset 0 0 0 1px #9fafb455; }
+.memory-heading {
+  min-height:158px; margin:-23px -23px 20px; padding:24px;
+  display:flex; flex-direction:column; justify-content:end;
+  background:linear-gradient(90deg,#081019e8,#08101940),url('/assets/memory-tree.webp') right 46%/cover;
+  color:#f3ede2;
+}
+.memory-heading .muted { color:#d4dce3; }
+.memory-heading h2 { max-width:75%; }
+.report.prose > p:first-child::first-letter { font:400 1.55em/1 Instrument,Georgia,serif; color:var(--gold); }
+.navigation nav { gap:clamp(13px,1.8vw,30px); }
+.navigation nav a { white-space:nowrap; }
+@media(max-width:1050px) { .navigation{gap:12px;} .navigation nav{gap:12px;} .navigation nav a{font-size:11px;} .repo{display:none;} }
+@media(max-width:640px) {
+  .intro { min-height:360px;padding:27px 19px 22px; gap:18px;background-position:69% center; }
+  .intro h1 { font-size:clamp(49px,12vw,74px); max-width:100%; }
+  .intro .lede{max-width:84%;}
+  .intro-actions { width:100%; }
+  .navigation nav { overflow-x:auto; justify-content:space-between; gap:12px; }
+  .navigation nav a { font-size:10px; }
+  .memory-heading {margin:-18px -18px 18px;padding:19px;}
+  .memory-heading h2 {max-width:100%;}
+  .war-table {padding:0;}
+}
+.run-select-header { display:flex;align-items:center;justify-content:space-between;gap:8px; }
+.run-select-header .quiet { padding:4px 8px;color:#c8d2df;border-color:#64798780;background:#0b1720b0;font-size:10px; }
+.run-select-header .quiet[aria-pressed=true] { color:#d6c29b; }

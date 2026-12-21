@@ -18,6 +18,8 @@ const assets = {
   '/vendor/three.module.js': [join(vendor, 'three.module.js'), 'text/javascript'],
   '/vendor/three.core.js': [join(vendor, 'three.core.js'), 'text/javascript'],
   '/assets/fortress.webp': [join(web, 'assets', 'fortress.webp'), 'image/webp'],
+  '/assets/banner.webp': [join(web, 'assets', 'banner.webp'), 'image/webp'],
+  '/assets/memory-tree.webp': [join(web, 'assets', 'memory-tree.webp'), 'image/webp'],
   '/assets/warroom.webp': [join(web, 'assets', 'warroom.webp'), 'image/webp'],
   '/assets/instrument-serif.woff2': [join(modules, '@fontsource', 'instrument-serif', 'files', 'instrument-serif-latin-400-normal.woff2'), 'font/woff2'],
   '/assets/manrope.woff2': [join(modules, '@fontsource-variable', 'manrope', 'files', 'manrope-latin-wght-normal.woff2'), 'font/woff2']
@@ -62,13 +64,29 @@ function summarizeRun(state) {
   };
 }
 
+function safeEvents(text, runId) {
+  const types = new Set(['run_started', 'stage_completed', 'run_resumed', 'run_failed', 'run_completed', 'run_paused', 'run_recovered', 'recovery_attempted']);
+  const stages = new Set(['scout', 'plan', 'build', 'verify', 'report']);
+  return text.split(/\r?\n/).flatMap(line => {
+    try {
+      const event = JSON.parse(line);
+      if (event?.runId !== runId || !types.has(event.type) || !Number.isFinite(Date.parse(event.at))) return [];
+      if (event.type === 'stage_completed' && !stages.has(event.stage)) return [];
+      return [{ type: event.type, stage: stages.has(event.stage) ? event.stage : null, at: event.at }];
+    } catch { return []; }
+  });
+}
+
 async function snapshot() {
   const runs = [];
   const names = await listDirectory(root);
   for (const name of names.filter(n => /^[a-zA-Z0-9_-]{1,80}\.json$/.test(n))) {
     const state = await readState(join(root, name));
     if (!state || typeof state.id !== 'string' || !Number.isFinite(Date.parse(state.startedAt)) || !Array.isArray(state.completed)) continue;
-    runs.push(summarizeRun(state));
+    const eventName = names.find(candidate => candidate === name.replace(/\.json$/, '.jsonl'));
+    const run = summarizeRun(state);
+    run.events = eventName ? safeEvents(await readFile(join(root, eventName), 'utf8'), state.id) : [];
+    runs.push(run);
   }
   const shifts = [];
   const shiftNames = await listDirectory(join(root, 'shifts'));

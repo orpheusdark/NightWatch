@@ -6,7 +6,7 @@ export async function readSonarOpenIssues({ signal } = {}) {
   const response = await fetch(`${base().replace(/\/$/, '')}/api/issues/search?componentKeys=${encodeURIComponent(project())}&resolved=false&branch=main`, { headers: headers(), signal });
   if (!response.ok) return { status: 'unknown', reason: `SonarQube HTTP ${response.status}` };
   const data = await response.json();
-  return { status: 'observed', total: data.total ?? null, issues: (data.issues ?? []).map(({ key, rule, severity, component, message, line }) => ({ key, rule, severity, component, message, line })) };
+  return { status: 'observed', total: data.total ?? null, issues: (data.issues ?? []).map(({ key, rule, severity, type, impacts, component, message, line }) => ({ key, rule, severity, type: type ?? null, impacts: Array.isArray(impacts) ? impacts : [], component, message, line })) };
 }
 
 export async function readSonarQualityStatus({ signal, pullRequest } = {}) {
