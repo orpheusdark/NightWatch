@@ -42,9 +42,9 @@ The first command saves a Scout checkpoint and pauses. The second resumes its qu
 
 ## Live agents and overnight watch
 
-Use `node src/cli.js run --id live-patrol --live` to execute a real Omega-managed workflow with SonarQube scouting, a model-backed planner, bounded Tirion delegation, verification and model-backed reporting. Authenticate Tirion and `omega login openai --oauth` first. Tune the model with `NIGHTWATCH_MODEL` (default `gpt-5.6-luna`). A supported finding is repaired in a separate local clone; candidate changes need their own quality-gate evidence before promotion. Unsupported findings remain visible for review. No automated merge occurs.
+Use `node src/cli.js run --id live-patrol --live` to execute a real Omega-managed workflow with SonarQube scouting, a model-backed planner, bounded Tirion delegation, verification and model-backed reporting. Authenticate Tirion and `omega login openai --oauth` first. Tune the model with `NIGHTWATCH_MODEL` (default `gpt-5.6-luna`). A supported finding is repaired in a separate local clone; candidate changes need their own quality-gate evidence before promotion. Unsupported findings remain visible for review. No automated merge occurs. To opt into publication of a tested candidate, authenticate GitHub CLI and append `--publish-draft` to the live or watch command. Draft promotion is restricted to the linked NightWatch repository and a still-open SonarQube finding on the current main revision.
 
-Start an unattended six-hour watch with `npm run watch -- --id night-shift --hours 6 --interval-minutes 30`. Resume using the same ID and settings after interruption. Actual active runtime, cycles, heartbeats, and agent traces are saved beneath `runs/shifts/night-shift`. Short scheduler checks never count as six-hour evidence.
+Start an unattended six-hour watch with `npm run watch -- --id night-shift --hours 6 --interval-minutes 30`. Resume using the same ID and settings after interruption. Actual active runtime, cycles, heartbeats, and agent traces are saved beneath `runs/shifts/night-shift`. Short scheduler checks never count as six-hour evidence. Run `npm run crash-test` to demonstrate a real forced process stop and checkpoint recovery.
 
 Run `npm start` and open <http://127.0.0.1:4173> for the interactive winter fortress, shift progress, quality status, agent checkpoints and handovers.
 

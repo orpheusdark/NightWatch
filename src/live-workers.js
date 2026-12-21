@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { promisify } from 'node:util';
@@ -116,7 +117,7 @@ export async function verifyRepair(build, scout, target) {
     let tests = 'not executed';
     if (!scout.candidate && target) {
       try {
-        await command(process.execPath, ['--test'], target, 120_000);
+        await command(process.execPath, ['--test', 'test/*.test.js'], target, 120_000);
         tests = 'passed';
       } catch { tests = 'failed'; }
     }
@@ -131,8 +132,9 @@ export async function verifyRepair(build, scout, target) {
       const npm = process.platform === 'win32' ? [process.execPath, [join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')]] : ['npm', []];
       await command(npm[0], [...npm[1], 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], build.workspace, 120_000);
     }
-    await command(process.execPath, ['--test'], build.workspace, 120_000);
-    return { tests: 'passed', sonarQualityGate: 'unknown', eligibleForPR: false, reason: 'Candidate changes need their own SonarQube analysis' };
+    await command(process.execPath, ['--test', 'test/*.test.js'], build.workspace, 120_000);
+    const diffHash = createHash('sha256').update(await command('git', ['diff', '--binary', scout.revision], build.workspace)).digest('hex');
+    return { tests: 'passed', diffHash, sonarQualityGate: 'unknown', eligibleForPR: false, reason: 'Candidate changes need their own SonarQube analysis' };
   } catch {
     return { tests: 'failed', sonarQualityGate: 'unknown', eligibleForPR: false };
   }

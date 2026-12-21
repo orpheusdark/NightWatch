@@ -39,7 +39,7 @@ async function acquireLock(path) {
   return async () => { await unlink(path); };
 }
 
-export async function runWatch({ id, runRoot, target, durationMs, intervalMs }) {
+export async function runWatch({ id, runRoot, target, durationMs, intervalMs, publishDrafts = false }) {
   if (!/^[a-zA-Z0-9_-]{1,55}$/.test(id)) throw new Error('Invalid shift ID');
   if (!Number.isFinite(durationMs) || durationMs <= 0 || !Number.isFinite(intervalMs) || intervalMs <= 0) throw new Error('Watch duration and interval must be positive');
   const directory = join(runRoot, 'shifts', id);
@@ -54,8 +54,8 @@ export async function runWatch({ id, runRoot, target, durationMs, intervalMs }) 
   const event = (type, details = {}) => appendFile(logPath, JSON.stringify({ at: new Date().toISOString(), type, shiftId: id, ...details }) + '\n', { mode: 0o600 });
   try {
     const previous = await load(statePath);
-    const state = previous ?? { id, target, durationMs, intervalMs, startedAt: new Date().toISOString(), activeMs: 0, cycles: [], attemptedIssues: [], pendingCycle: null, status: 'running', nextCycleAt: 0 };
-    if (state.target !== target || state.durationMs !== durationMs || state.intervalMs !== intervalMs) throw new Error('Shift settings differ from the persisted run');
+    const state = previous ?? { id, target, durationMs, intervalMs, publishDrafts, startedAt: new Date().toISOString(), activeMs: 0, cycles: [], attemptedIssues: [], pendingCycle: null, status: 'running', nextCycleAt: 0 };
+    if (state.target !== target || state.durationMs !== durationMs || state.intervalMs !== intervalMs || Boolean(state.publishDrafts) !== publishDrafts) throw new Error('Shift settings differ from the persisted run');
     if (state.status === 'completed') return state;
     state.status = 'running';
     let last = performance.now();
@@ -77,7 +77,7 @@ export async function runWatch({ id, runRoot, target, durationMs, intervalMs }) 
         await checkpoint();
         await event('cycle_started', { cycleId });
         try {
-          const { state: cycle } = await runOmegaInspection({ root: target, id: cycleId, runRoot, live: true, skipIssueKeys: state.attemptedIssues });
+          const { state: cycle } = await runOmegaInspection({ root: target, id: cycleId, runRoot, live: true, skipIssueKeys: state.attemptedIssues, publishDrafts });
           await saveMorningReport(new RunStore(runRoot, cycleId), cycle);
           const candidate = cycle.results.scout?.candidate?.key;
           if (candidate && !state.attemptedIssues.includes(candidate)) state.attemptedIssues.push(candidate);
@@ -119,7 +119,7 @@ if (process.argv[1] && process.argv[1].endsWith('watch.js')) {
   const intervalMs = Number(arg('--interval-minutes', '30')) * 60_000;
   const runRoot = resolve(process.env.NIGHTWATCH_RUNS_DIR || './runs');
   const target = resolve(process.env.NIGHTWATCH_TARGET_REPO || '.');
-  runWatch({ id, runRoot, target, durationMs, intervalMs }).then(state => {
+  runWatch({ id, runRoot, target, durationMs, intervalMs, publishDrafts: process.argv.includes('--publish-draft') }).then(state => {
     console.log(JSON.stringify({ shift: state.id, status: state.status, activeHours: state.activeMs / 3_600_000, cycles: state.cycles.length }));
   }).catch(error => { console.error('NightWatch:', error.message); process.exitCode = 1; });
 }

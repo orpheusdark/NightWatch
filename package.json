@@ -8,11 +8,12 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "demo": "node src/cli.js run --id demo --dry-run",
     "report": "node src/cli.js report",
     "start": "node src/server.js",
-    "watch": "node src/watch.js"
+    "watch": "node src/watch.js",
+    "crash-test": "node src/crash-recovery.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0",

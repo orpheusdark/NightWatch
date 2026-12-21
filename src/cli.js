@@ -24,7 +24,7 @@ async function main() {
     return;
   }
   if (!args.includes('--omega') && !args.includes('--live')) throw new Error('Pass --dry-run, --omega, or --live.');
-  const result = await runOmegaInspection({id, root:process.env.NIGHTWATCH_TARGET_REPO || '.', runRoot:root, stopAfter:value(args,'--stop-after',null), live:args.includes('--live')});
+  const result = await runOmegaInspection({id, root:process.env.NIGHTWATCH_TARGET_REPO || '.', runRoot:root, stopAfter:value(args,'--stop-after',null), live:args.includes('--live'), publishDrafts:args.includes('--publish-draft')});
   const state = result.state;
   await saveMorningReport(store,state);
   console.log(JSON.stringify({runId:id,status:state.status,completed:state.completed,log:store.logPath,report:store.reportPath,provenance:state.provenance},null,2));
