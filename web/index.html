@@ -1,1 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NightWatch | Castle Black</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><aside><a class="brand" href="/"><span class="crest">◇</span><span>NIGHTWATCH<small>ENGINEERING INTELLIGENCE</small></span></a><nav aria-label="Main navigation"><a href="#main">◈ &nbsp; Castle Black</a><a href="#crew">◇ &nbsp; Agent command</a><a href="#chronicles">≡ &nbsp; The chronicles</a></nav><div class="aside-foot">THE WATCH NEVER SLEEPS<br><small>Local command center · v0.1</small></div></aside><main id="main"><header><div><span class="eyebrow">OPERATIONS / COMMAND CENTER</span><h1>Castle Black</h1></div><button id="theme" type="button" aria-label="Toggle color theme">Winter dawn</button></header><section class="hero"><div class="snow" aria-hidden="true"></div><div class="mountain" aria-hidden="true"></div><div class="hero-copy"><span class="eyebrow">THE NIGHT'S WATCH / 01</span><h2>While you sleep,<br>we stand watch.</h2><p>Autonomous repository maintenance, with evidence at every checkpoint.</p><span class="badge" id="connection" role="status">Connecting to local runtime</span></div><div class="monument" aria-hidden="true"><i></i><i></i><i></i></div></section><section class="metrics" aria-label="Recorded run metrics"><article><small>RECORDED RUNS</small><strong id="total">—</strong></article><article><small>COMPLETED</small><strong id="complete">—</strong></article><article><small>FAILED</small><strong id="failed">—</strong></article><article><small>LIVE RUNS RECORDED</small><strong id="live">—</strong></article></section><section id="crew" class="panel"><div class="section-head"><div><span class="eyebrow">THE CREW</span><h2>Agent command</h2></div><span id="mode" class="badge">No run selected</span></div><div id="agents" class="agents"></div></section><section id="chronicles" class="panel"><div class="section-head"><div><span class="eyebrow">AUDIT TRAIL</span><h2>The chronicles</h2></div><button id="refresh">Refresh</button></div><p id="notice" role="status"></p><div id="runs" class="runs"></div></section><footer>NightWatch · Original winter-fortress visual identity · Local preview</footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>NightWatch | The command center</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script type="module" src="/scene.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#main"><span class="crest" aria-hidden="true">◇</span><span>NightWatch<small>ENGINEERING INTELLIGENCE</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#main" aria-current="page">Command center</a>
+      <a href="#fortress">The fortress</a>
+      <a href="#crew">Agent crew</a>
+      <a href="#chronicles">Run chronicles</a>
+      <a href="#handover">Morning handover</a>
+    </nav>
+    <div class="side-bottom"><span class="connection-dot" aria-hidden="true"></span><span id="connection" role="status">Connecting to runtime</span><small>Local command center</small></div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div><p class="eyebrow">NIGHT SHIFT / OPERATIONS</p><h1>Command center</h1></div>
+      <div class="top-actions"><a class="sonar-link" href="https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer"><span id="gate-dot" class="gate-dot"></span>SonarQube <strong id="gate">Unknown</strong></a><button id="theme" type="button" aria-label="Toggle color theme">Light mode</button></div>
+    </header>
+
+    <section id="fortress" class="fortress-grid" aria-label="Fortress overview">
+      <article class="scene-panel">
+        <div class="scene-head"><div><p class="eyebrow">THE WATCH</p><h2>Winter fortress</h2></div><span class="scene-help">Drag to orbit · Scroll to zoom</span></div>
+        <div id="fortress-scene" class="scene" role="img" aria-label="Interactive 3D winter fortress, ice wall, memory tree, signal fires and war table"></div>
+        <div class="view-controls" aria-label="Fortress camera views">
+          <button data-view="overview" aria-pressed="true">Overview</button><button data-view="wall" aria-pressed="false">Ice wall</button><button data-view="tree" aria-pressed="false">Memory tree</button><button data-view="fire" aria-pressed="false">Signal fires</button><button data-view="table" aria-pressed="false">War table</button>
+        </div>
+      </article>
+      <article class="panel shift-panel">
+        <div><p class="eyebrow">ONGOING OPERATIONS</p><h2>The Night Shift</h2></div>
+        <p id="shift-status" class="shift-status">No shift recorded</p>
+        <div class="progress-track" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shift-progress"></div></div>
+        <p id="shift-time" class="muted">Awaiting active run</p>
+        <dl class="shift-facts"><div><dt>Completed cycles</dt><dd id="shift-cycles">—</dd></div><div><dt>Recorded open issues</dt><dd id="open-issues">—</dd></div><div><dt>Latest verification</dt><dd id="verification">—</dd></div></dl>
+        <p class="muted" id="view-detail" aria-live="polite">Explore the fortress using the view controls.</p>
+      </article>
+    </section>
+
+    <section class="metrics" aria-label="Recorded runs">
+      <article><small>RECORDED RUNS</small><strong id="total">—</strong></article>
+      <article><small>COMPLETED</small><strong id="complete">—</strong></article>
+      <article><small>FAILED</small><strong id="failed">—</strong></article>
+      <article><small>LIVE RUNS</small><strong id="live">—</strong></article>
+    </section>
+
+    <section id="crew" class="panel">
+      <div class="section-head"><div><p class="eyebrow">AGENT OPERATIONS</p><h2>The crew</h2></div><span id="mode" class="badge">No run selected</span></div>
+      <div id="agents" class="agents"></div>
+    </section>
+    <div class="lower-grid">
+      <section id="chronicles" class="panel">
+        <div class="section-head"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Run chronicles</h2></div><button id="refresh" type="button">Refresh</button></div>
+        <p id="notice" class="muted" role="status">Waiting for run data</p><div id="runs" class="runs"></div>
+      </section>
+      <section id="handover" class="panel handover">
+        <div class="section-head"><div><p class="eyebrow">EVIDENCE &amp; FINDINGS</p><h2>Morning handover</h2></div></div>
+        <p id="report" class="report" aria-live="polite">Select a recorded run to see the handover.</p>
+        <div id="findings" class="findings"></div>
+        <div id="traces" class="traces"></div>
+      </section>
+    </div>
+    <footer>NightWatch · Omega orchestration · Tirion remediation · SonarQube verification</footer>
+  </main>
+</body>
+</html>

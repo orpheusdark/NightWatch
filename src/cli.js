@@ -15,7 +15,7 @@ async function main() {
     if (!state) throw new Error('Run does not exist: ' + id);
     console.log(await saveMorningReport(store,state)); return;
   }
-  if (command !== 'run') throw new Error('Usage: node src/cli.js run|report [--id ID] [--dry-run|--omega] [--stop-after STAGE]');
+  if (command !== 'run') throw new Error('Usage: node src/cli.js run|report [--id ID] [--dry-run|--omega|--live] [--stop-after STAGE]');
   if (args.includes('--dry-run')) {
     const handlers = createDryRunAgents(store,process.env.NIGHTWATCH_TARGET_REPO || '.');
     const state = await executeWorkflow({store,handlers,stopAfter:value(args,'--stop-after',null)});
@@ -23,8 +23,8 @@ async function main() {
     console.log(JSON.stringify({runId:id,status:state.status,completed:state.completed,log:store.logPath,report:store.reportPath},null,2));
     return;
   }
-  if (!args.includes('--omega')) throw new Error('Pass --dry-run or --omega for read-only Omega inspection.');
-  const result = await runOmegaInspection({id, root:process.env.NIGHTWATCH_TARGET_REPO || '.', runRoot:root, stopAfter:value(args,'--stop-after',null)});
+  if (!args.includes('--omega') && !args.includes('--live')) throw new Error('Pass --dry-run, --omega, or --live.');
+  const result = await runOmegaInspection({id, root:process.env.NIGHTWATCH_TARGET_REPO || '.', runRoot:root, stopAfter:value(args,'--stop-after',null), live:args.includes('--live')});
   const state = result.state;
   await saveMorningReport(store,state);
   console.log(JSON.stringify({runId:id,status:state.status,completed:state.completed,log:store.logPath,report:store.reportPath,provenance:state.provenance},null,2));
