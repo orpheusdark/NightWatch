@@ -395,6 +395,7 @@ function render() {
   selectStage(selectedStage, false);
   renderHandover(run);
   renderOperations(run);
+  document.dispatchEvent(new CustomEvent('nightwatch:evidence', { detail: { data: snapshot, run } }));
 }
 
 async function refresh() {
@@ -537,9 +538,33 @@ function createAmbientAudio() {
     else void context.resume();
   });
   document.addEventListener('nightwatch:raven-in-flight', raven);
+  document.addEventListener('nightwatch:watch-bell', event => {
+    if (!enabled || !context || context.state !== 'running') return;
+    const kind = event.detail.kind;
+    const root = kind === 'critical' ? 220 : kind === 'failed' ? 165 : 330;
+    for (const [index, ratio] of [1, 1.5, 2.01].entries()) {
+      const oscillator = context.createOscillator();
+      const volume = context.createGain();
+      const t = context.currentTime + index * .08;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = root * ratio;
+      volume.gain.setValueAtTime(.001, t);
+      volume.gain.linearRampToValueAtTime(.16 / (index + 1), t + .025);
+      volume.gain.exponentialRampToValueAtTime(.001, t + .65);
+      oscillator.connect(volume).connect(master);
+      oscillator.start(t); oscillator.stop(t + .66);
+    }
+  });
   return { setFire };
 }
 const audio = createAmbientAudio();
+document.addEventListener('nightwatch:inspect-run', event => {
+  const run = snapshot.runs.find(item => item.id === event.detail.runId);
+  if (!run) return;
+  selectRun(run.id);
+  selectStage(run.failedStage ?? (run.status === 'completed' ? 'report' : 'scout'));
+  $('fortress').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+});
 $('follow-watch').addEventListener('click', () => {
   followWatch = !followWatch;
   render();

@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>NightWatch — Autonomous engineering</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/watch-evidence.js" defer></script>
   <script src="/app.js" defer></script>
   <script type="module" src="/scene.js"></script>
 </head>
@@ -14,7 +15,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="navigation">
     <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i></i><b></b></span><span>NightWatch<span class="brand-sub">AUTONOMOUS ENGINEERING</span></span></a>
-    <nav aria-label="Main navigation"><a href="#operations" aria-current="page">Castle Black</a><a href="#war-table">War table</a><a href="#memory-tree">Memory tree</a><a href="#chronicles">Chronicles</a><a href="#handover">Raven dispatches</a></nav>
+    <nav aria-label="Main navigation"><a href="#operations" aria-current="page">Castle Black</a><a href="#war-table">War table</a><a href="#forge">Forge</a><a href="#maester-ledger">Ledger</a><a href="#memory-tree">Memory tree</a><a href="#chronicles">Chronicles</a><a href="#handover">Raven dispatches</a></nav>
     <div class="nav-right">
       <a class="repo" href="https://github.com/orpheusdark/NightWatch" target="_blank" rel="noopener noreferrer">NightWatch / main ↗</a>
       <button class="icon-toggle" id="audio-toggle" type="button" aria-label="Toggle ambient sound" aria-pressed="false" title="Enable ambient sound">
@@ -37,7 +38,7 @@
       <article><p>The Wall <a href="https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer" aria-label="Open SonarQube dashboard">↗</a></p><strong id="gate" class="gate">Unknown</strong><small id="gate-detail">SonarQube quality gate</small></article>
       <article><p>Threats beyond the Wall</p><strong id="open-issues">—</strong><small>Open SonarQube findings</small></article>
       <article><p>Time on watch</p><strong id="shift-time">—</strong><div class="mini-progress" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shift-progress"></div></div></article>
-      <article><p>Completed patrols</p><strong id="shift-cycles">—</strong><small id="shift-status">No watch recorded</small></article>
+      <article><p>Completed patrols</p><strong id="shift-cycles">—</strong><small id="shift-status">No watch recorded</small><small id="dawn-status" class="dawn-status"></small></article>
     </section>
 
     <section id="fortress" class="command-map" aria-label="Interactive operational fortress map">
@@ -90,6 +91,51 @@
       </section>
     </div>
 
+    <div class="evidence-grid">
+      <section class="panel threat-map" id="beyond-wall" aria-label="Repository findings by source file">
+        <div class="evidence-hero threat-hero"><p class="eyebrow">THE RANGERS' SURVEY</p><h2>Beyond the Wall</h2><p id="threat-summary">Awaiting a recorded survey</p></div>
+        <div class="evidence-content"><div id="threat-regions" class="threat-regions"></div><div id="threat-detail" class="threat-detail"></div></div>
+      </section>
+
+      <section class="panel forge-panel" id="forge" aria-label="Candidate repair comparison">
+        <div class="evidence-hero forge-hero"><p class="eyebrow">THE SMITH'S WORK</p><h2>The Forge</h2><p id="forge-summary">Awaiting a recorded candidate</p></div>
+        <div class="evidence-content">
+          <div class="evidence-tabs" role="group" aria-label="Choose a repair record"><button id="forge-current" type="button" aria-pressed="true">Selected patrol</button><button id="forge-archive" type="button" aria-pressed="false" disabled>Historical repair</button></div>
+          <div id="forge-details" class="evidence-facts"></div>
+          <div id="forge-diff" class="forge-diff"></div>
+        </div>
+      </section>
+
+      <section class="panel ledger-panel" id="maester-ledger" aria-label="Recorded model usage and monitoring budget">
+        <div class="section-title"><div><p class="eyebrow">PROVISIONS OF THE WATCH</p><h2>The Maester's Ledger</h2></div></div>
+        <p id="ledger-coverage" class="muted"></p>
+        <div class="ledger-metrics"><div><small>Recorded input tokens</small><strong id="ledger-input">—</strong></div><div><small>Recorded output tokens</small><strong id="ledger-output">—</strong></div><div><small>Recorded priced cost</small><strong id="ledger-cost">—</strong></div></div>
+        <div class="budget-fields"><label for="token-budget">Token monitoring limit<input type="number" id="token-budget" min="1" step="1" placeholder="Set a limit" inputmode="numeric"></label><label for="cost-budget">Cost monitoring limit (USD)<input type="number" id="cost-budget" min="0.01" step="0.01" placeholder="Set a limit" inputmode="decimal"></label></div>
+        <div id="budget-status" class="budget-status"></div>
+        <p class="muted evidence-note">Limits are local monitoring targets. Displayed usage comes from captured receipts.</p>
+        <h3 class="evidence-subtitle">Selected patrol receipts</h3><div id="ledger-receipts" class="receipt-list"></div>
+      </section>
+
+      <section class="panel gates-panel" id="castle-gates" aria-label="Candidate and pull request lifecycle">
+        <div class="evidence-hero gate-hero"><p class="eyebrow">THE SENTINEL'S VERDICT</p><h2>The Castle Gates</h2><p id="gate-summary">Awaiting candidate evidence</p></div>
+        <div class="evidence-content"><ol id="gate-lifecycle" class="gate-lifecycle"></ol><div id="gate-link" class="station-action"></div></div>
+      </section>
+
+      <section class="panel bell-panel" id="watch-bell" aria-label="Recorded Watch alerts">
+        <div class="section-title"><div><p class="eyebrow">SENTINEL SIGNALS</p><h2>The Watch Bell</h2></div><span id="bell-count" class="state-pill">0 recorded</span></div>
+        <p class="muted">New critical findings, failures and completed patrols sound a bell when ambient sound is enabled.</p>
+        <div id="bell-list" class="bell-list"></div>
+      </section>
+
+      <section class="panel scroll-panel" id="raven-scroll" aria-label="Hackathon evidence export">
+        <div class="evidence-hero scroll-hero"><p class="eyebrow">THE MORNING DISPATCH</p><h2>The Raven's Scroll</h2><p id="scroll-summary">Awaiting watch evidence</p></div>
+        <div class="evidence-content">
+          <div id="scroll-facts" class="evidence-facts"></div>
+          <div class="scroll-actions"><a class="primary scroll-download" href="/api/evidence">Download evidence report ↓</a><a class="secondary scroll-download" href="/api/evidence.json">Download JSON record ↓</a></div>
+          <p class="muted evidence-note">Reports capture recorded runs, recovery events, model traces, tests and candidate review at the time of download.</p>
+        </div>
+      </section>
+    </div>
     <section class="bottom-grid">
       <article id="chronicles" class="panel activity-panel">
         <div class="section-title"><div><p class="eyebrow">RECORDS OF THE WATCH</p><h2>The chronicles</h2></div><button id="refresh" class="quiet" type="button">Refresh</button></div><p id="notice" class="muted" role="status">Waiting for live runtime</p>

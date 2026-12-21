@@ -21,3 +21,10 @@ Run `npm start` and open http://127.0.0.1:4173. The application does not need ex
 - The frozen memory tree displays timestamps from stored JSONL records, including failures and resume events. Selecting a checkpoint navigates to the corresponding operational station.
 - Following the latest patrol is enabled initially. Operators can select older patrols and resume following through the command controls.
 - Full-page snow and periodic gusts are decorative winter atmosphere. Opt-in synthesized wind, raven calls and signal-fire crackle provide audible feedback without remote audio assets. The page honors reduced motion and suspends sound when hidden.
+
+
+## The commander's evidence panels
+
+Beyond the Wall groups the actual selected SonarQube findings by source file. The Forge presents bounded diffs from isolated candidate workspaces, and the archived reconstruction is explicitly historical. The Castle Gates shows the recorded candidate, local tests, draft status, candidate quality gate and human review requirement. The Maester's Ledger aggregates available numeric Omega ATIF and Tirion receipt metrics. Unknown pricing and older receipts remain unmeasured. Operators may configure local monitoring targets in the ledger, or supply NIGHTWATCH_TOKEN_BUDGET and NIGHTWATCH_COST_BUDGET_USD as optional targets. These are monitoring limits, not provider quotas or spending controls.
+
+The Watch Bell observes new real failure, completion, recovery and critical-finding events and sounds only after the operator enables audio. The dawn lighting follows the persisted shift's elapsed active duration. The Raven's Scroll exports the local evidence snapshot in Markdown and JSON, retaining recorded events, failures, recoveries, usage receipts and test outcomes. The existing autonomous shift and archive are preserved.

@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderEvidenceReport } from './evidence-report.js';
 
 const root = resolve(process.env.NIGHTWATCH_RUNS_DIR || './runs');
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -13,6 +14,7 @@ const vendor = join(modules, 'three', 'build');
 const assets = {
   '/': [join(web, 'index.html'), 'text/html; charset=utf-8'],
   '/style.css': [join(web, 'style.css'), 'text/css'],
+  '/watch-evidence.js': [join(web, 'watch-evidence.js'), 'text/javascript'],
   '/app.js': [join(web, 'app.js'), 'text/javascript'],
   '/scene.js': [join(web, 'scene.js'), 'text/javascript'],
   '/vendor/three.module.js': [join(vendor, 'three.module.js'), 'text/javascript'],
@@ -20,6 +22,7 @@ const assets = {
   '/assets/fortress.webp': [join(web, 'assets', 'fortress.webp'), 'image/webp'],
   '/assets/banner.webp': [join(web, 'assets', 'banner.webp'), 'image/webp'],
   '/assets/memory-tree.webp': [join(web, 'assets', 'memory-tree.webp'), 'image/webp'],
+  '/assets/forge.webp': [join(web, 'assets', 'forge.webp'), 'image/webp'],
   '/assets/warroom.webp': [join(web, 'assets', 'warroom.webp'), 'image/webp'],
   '/assets/instrument-serif.woff2': [join(modules, '@fontsource', 'instrument-serif', 'files', 'instrument-serif-latin-400-normal.woff2'), 'font/woff2'],
   '/assets/manrope.woff2': [join(modules, '@fontsource-variable', 'manrope', 'files', 'manrope-latin-wght-normal.woff2'), 'font/woff2']
@@ -50,17 +53,17 @@ function summarizeRun(state) {
   const stages = {
     scout: scout ? { revision: scout.revision, candidate: scout.candidate, reason: scout.issues?.reason ?? scout.observation } : null,
     plan: advisory(results.plan),
-    build: build ? { status: build.status, files: build.files ?? [], reason: build.reason, issueKey: build.issueKey } : null,
+    build: build ? { status: build.status, files: build.files ?? [], diff: build.diff ?? null, diffHash: build.diffHash ?? null, diffTruncated: Boolean(build.diffTruncated), usage: build.usage ?? null, reason: build.reason, issueKey: build.issueKey } : null,
     verify: verify ? { reason: verify.reason, eligibleForPR: verify.eligibleForPR } : null,
     report: advisory(results.report)
   };
   return {
     id: state.id, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
-    completed: state.completed, failedStage: state.failedStage, failureReason: state.failureReason ?? null, stages,
-    verification: verify ? { tests: verify.tests, sonarQualityGate: verify.sonarQualityGate, testEvidence: verify.testEvidence ?? null } : null,
+    publishDrafts: Boolean(state.publishDrafts), completed: state.completed, failedStage: state.failedStage, failureReason: state.failureReason ?? null, stages,
+    verification: verify ? { tests: verify.tests, sonarQualityGate: verify.sonarQualityGate, testEvidence: verify.testEvidence ?? null, diffHash: verify.diffHash ?? null, eligibleForPR: verify.eligibleForPR ?? false, reason: verify.reason ?? null } : null,
     mainGate: scout?.gate?.qualityGate ?? (state.mode === 'omega-inspection' ? verify?.sonarQualityGate : null),
     openIssues: sonar?.total ?? null, issues: sonar?.issues ?? [], report: results.report?.finding ?? null, reason: build?.reason ?? null, traces,
-    draft: verify?.draft?.status === 'draft' ? { url: verify.draft.url, status: verify.draft.status } : null
+    draft: verify?.draft ? { status: verify.draft.status ?? null, reason: verify.draft.reason ?? null, number: verify.draft.number ?? null, url: verify.draft.url ?? null, isDraft: verify.draft.isDraft ?? null, state: verify.draft.state ?? null, headRefOid: verify.draft.headRefOid ?? null, sonarQualityGate: verify.draft.sonarQualityGate ?? verify.sonarQualityGate ?? null, eligibleForPR: verify.draft.eligibleForPR ?? verify.eligibleForPR ?? false } : null
   };
 }
 
@@ -75,6 +78,34 @@ function safeEvents(text, runId) {
       return [{ type: event.type, stage: stages.has(event.stage) ? event.stage : null, at: event.at }];
     } catch { return []; }
   });
+}
+
+function budget() {
+  const positive = key => { const value = Number(process.env[key]); return Number.isFinite(value) && value > 0 ? value : null; };
+  const tokenLimit = positive('NIGHTWATCH_TOKEN_BUDGET');
+  const costLimitUsd = positive('NIGHTWATCH_COST_BUDGET_USD');
+  return tokenLimit || costLimitUsd ? { tokenLimit, costLimitUsd } : null;
+}
+
+function cycleEvidence(cycle) {
+  return { cycleId: cycle.cycleId, status: cycle.status, initialStatus: cycle.initialStatus ?? null, recoveryAttempts: cycle.recoveryAttempts ?? 0, recoveredAt: cycle.recoveredAt ?? null, gate: cycle.gate ?? null, openIssues: cycle.openIssues ?? null, planTrace: cycle.planTrace ?? null, reportTrace: cycle.reportTrace ?? null };
+}
+
+async function historicalRepair() {
+  const dir = join(root, 'repair-admission');
+  const evidence = await readState(join(dir, 'evidence.json'));
+  if (!evidence) return null;
+  const patch = await readFile(join(dir, 'candidate.patch'), 'utf8').catch(() => null);
+  const { scout, build, verify, plan } = evidence;
+  return {
+    kind: evidence.kind ?? 'historical-repair',
+    revision: scout?.revision ?? null,
+    issue: scout?.candidate ?? null,
+    build: { status: build?.status ?? null, files: build?.files ?? [], diff: patch ? patch.slice(0, 100_000) : null },
+    verification: { tests: verify?.tests ?? null, sonarQualityGate: verify?.sonarQualityGate ?? null, eligibleForPR: verify?.eligibleForPR ?? false, reason: verify?.reason ?? null },
+    trace: { traceId: plan?.modelReceipt?.traceId ?? null, model: plan?.modelReceipt?.model ?? null },
+    usage: plan?.modelReceipt?.usage ?? null
+  };
 }
 
 async function snapshot() {
@@ -93,10 +124,11 @@ async function snapshot() {
   for (const id of shiftNames.filter(name => /^[a-zA-Z0-9_-]{1,55}$/.test(name))) {
     const state = await readState(join(root, 'shifts', id, 'state.json'));
     if (!state || !Array.isArray(state.cycles)) continue;
-    shifts.push({ id, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length });
+    shifts.push({ id, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
   }
   const byStart = (a, b) => String(b.startedAt).localeCompare(String(a.startedAt));
-  return { runs: runs.sort(byStart).slice(0, 200), shifts: shifts.sort(byStart), updatedAt: new Date().toISOString() };
+  const generatedAt = new Date().toISOString();
+  return { updatedAt: generatedAt, generatedAt, budget: budget(), runs: runs.sort(byStart).slice(0, 200), shifts: shifts.sort(byStart), historicalRepair: await historicalRepair() };
 }
 
 function json(res, status, data) {
@@ -138,6 +170,15 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && path === '/api/patrols') return await startPatrol(req, res, server.address().port);
     if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
     if (path === '/api/runs') return json(res, 200, await snapshot());
+    if (path === '/api/evidence.json') {
+      res.setHeader('Content-Disposition', 'attachment; filename="nightwatch-evidence.json"');
+      return json(res, 200, await snapshot());
+    }
+    if (path === '/api/evidence') {
+      const report = renderEvidenceReport(await snapshot());
+      res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Disposition': 'attachment; filename="nightwatch-evidence.md"' });
+      return res.end(report);
+    }
     const download = /^\/api\/run\/([a-zA-Z0-9_-]{1,80})\/(report|events)$/.exec(path);
     if (download) {
       const [, id, kind] = download;
