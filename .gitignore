@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+runs/*
+!runs/.gitkeep
+.omega/
+coverage/
+.DS_Store
+*.log
