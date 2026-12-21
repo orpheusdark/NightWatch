@@ -87,21 +87,6 @@ function startScene() {
     return { source, destination, path, material, signal };
   });
 
-  const snowCount = 115;
-  const snowPositions = new Float32Array(snowCount * 3);
-  const snowStart = [];
-  for (let i = 0; i < snowCount; i++) {
-    const x = ((i * 71 % 1009) / 1009 - .5) * 24;
-    const y = ((i * 137 % 997) / 997 - .5) * 13;
-    snowStart.push({ x, y, speed: .1 + (i % 6) * .045 });
-  }
-  const snowGeometry = new THREE.BufferGeometry();
-  const snowAttribute = new THREE.BufferAttribute(snowPositions, 3);
-  snowGeometry.setAttribute('position', snowAttribute);
-  const snow = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: 0xdceef5, size: .035, transparent: true, opacity: .3, sizeAttenuation: true, depthWrite: false }));
-  snow.frustumCulled = false;
-  scene.add(snow);
-
   let width = 1, height = 1, desiredZoom = 1, viewCenter = new THREE.Vector2();
   const projected = new THREE.Vector3();
   const start = performance.now();
@@ -161,12 +146,7 @@ function startScene() {
     }
     if (!motionPreference.matches) {
       edges.forEach((edge, index) => { if (edge.signal.visible) edge.signal.position.copy(edge.path.getPoint((t * .45 + index * .13) % 1)); });
-      snowStart.forEach((flake, index) => {
-        snowAttribute.setXYZ(index, flake.x + Math.sin(t * .2 + index) * .35, ((flake.y - t * flake.speed + 13 * 1000) % 13) - 6.5, .75);
-      });
-      snowAttribute.needsUpdate = true;
     }
-    snow.visible = !motionPreference.matches;
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }

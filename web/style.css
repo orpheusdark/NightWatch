@@ -141,3 +141,15 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .status-strip { animation: reveal .65s .08s cubic-bezier(.2,.75,.2,1) both; }
 .command-map { animation: reveal .72s .14s cubic-bezier(.2,.75,.2,1) both; }
 .bottom-grid { animation: reveal .75s .21s cubic-bezier(.2,.75,.2,1) both; }
+
+.wall-weather {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-weather { display: none; }
+}

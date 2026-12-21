@@ -270,3 +270,91 @@ $('run-inspection').addEventListener('click', () => { void startOperation(false)
 $('run-live').addEventListener('click', () => { void startOperation(true); });
 void refresh();
 setInterval(() => { void refresh(); }, 4000);
+
+
+function startWallWeather() {
+  const canvas = $('wall-weather');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width = 0, height = 0, flakes = [], frame = null, previous = null, elapsed = 0;
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const count = Math.min(230, Math.max(65, Math.round(width * height / 6200)));
+    flakes = Array.from({ length: count }, () => {
+      const depth = Math.random();
+      return {
+        x: Math.random() * width, y: Math.random() * height,
+        radius: .55 + depth * depth * 1.55,
+        speed: 18 + depth * 48,
+        depth,
+        phase: Math.random() * Math.PI * 2
+      };
+    });
+  }
+
+  function draw(now) {
+    frame = null;
+    const dt = previous === null ? 0 : Math.min((now - previous) / 1000, .05);
+    previous = now;
+    elapsed += dt;
+
+    // A calm snowfall builds into a five-second crosswind every 18 seconds.
+    // The smooth envelope avoids sudden changes at the start/end of a gust.
+    const gustPhase = (elapsed + 13) % 18;
+    const gust = gustPhase < 5 ? Math.sin(Math.PI * gustPhase / 5) ** 2 : 0;
+    const wind = 13 + 210 * gust;
+    const light = document.body.classList.contains('light');
+    context.clearRect(0, 0, width, height);
+    context.lineCap = 'round';
+    context.fillStyle = light ? '#56738a' : '#e2f1ff';
+    context.strokeStyle = context.fillStyle;
+
+    for (const flake of flakes) {
+      const vx = wind * (.42 + flake.depth * .85) + 9 * Math.sin(elapsed * 1.2 + flake.phase);
+      const vy = flake.speed * (1 + gust * .35);
+      flake.x = (flake.x + vx * dt + width + 40) % (width + 40);
+      flake.y = (flake.y + vy * dt + height + 40) % (height + 40);
+      const x = flake.x - 20, y = flake.y - 20;
+      context.globalAlpha = (light ? .14 : .24) + flake.depth * (light ? .15 : .29);
+      context.beginPath();
+      context.arc(x, y, flake.radius, 0, Math.PI * 2);
+      context.fill();
+
+      if (gust > .12 && flake.depth > .52) {
+        const tail = gust * (.035 + flake.depth * .025);
+        context.globalAlpha *= gust * .53;
+        context.lineWidth = flake.radius * .9;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x - vx * tail, y - vy * tail);
+        context.stroke();
+      }
+    }
+    context.globalAlpha = 1;
+    frame = requestAnimationFrame(draw);
+  }
+
+  function syncMotion() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    previous = null;
+    context.clearRect(0, 0, width, height);
+    if (!motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  motion.addEventListener('change', syncMotion);
+  document.addEventListener('visibilitychange', syncMotion);
+  syncMotion();
+}
+
+startWallWeather();
