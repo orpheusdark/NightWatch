@@ -1,19 +1,28 @@
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(process.env.NIGHTWATCH_RUNS_DIR || './runs');
-const web = fileURLToPath(new URL('../web/', import.meta.url));
-const vendor = fileURLToPath(new URL('../node_modules/three/build/', import.meta.url));
+const repo = fileURLToPath(new URL('../', import.meta.url));
+const web = join(repo, 'web');
+const modules = join(repo, 'node_modules');
+const vendor = join(modules, 'three', 'build');
 const assets = {
   '/': [join(web, 'index.html'), 'text/html; charset=utf-8'],
   '/style.css': [join(web, 'style.css'), 'text/css'],
   '/app.js': [join(web, 'app.js'), 'text/javascript'],
   '/scene.js': [join(web, 'scene.js'), 'text/javascript'],
   '/vendor/three.module.js': [join(vendor, 'three.module.js'), 'text/javascript'],
-  '/vendor/three.core.js': [join(vendor, 'three.core.js'), 'text/javascript']
+  '/vendor/three.core.js': [join(vendor, 'three.core.js'), 'text/javascript'],
+  '/assets/fortress.webp': [join(web, 'assets', 'fortress.webp'), 'image/webp'],
+  '/assets/warroom.webp': [join(web, 'assets', 'warroom.webp'), 'image/webp'],
+  '/assets/instrument-serif.woff2': [join(modules, '@fontsource', 'instrument-serif', 'files', 'instrument-serif-latin-400-normal.woff2'), 'font/woff2'],
+  '/assets/manrope.woff2': [join(modules, '@fontsource-variable', 'manrope', 'files', 'manrope-latin-wght-normal.woff2'), 'font/woff2']
 };
+let manualPatrol = null;
 
 async function listDirectory(path) {
   return readdir(path).catch(error => {
@@ -30,20 +39,36 @@ async function readState(path) {
   }
 }
 
+function summarizeRun(state) {
+  const results = state.results ?? {};
+  const sonar = results.scout?.issues ?? results.verify?.sonarIssues;
+  const traces = ['plan', 'report'].flatMap(agent => results[agent]?.modelReceipt ? [{ agent, ...results[agent].modelReceipt }] : []);
+  const advisory = value => value ? { text: value.finding, model: value.modelReceipt?.model, traceId: value.modelReceipt?.traceId } : null;
+  const { scout, build, verify } = results;
+  const stages = {
+    scout: scout ? { revision: scout.revision, candidate: scout.candidate, reason: scout.issues?.reason ?? scout.observation } : null,
+    plan: advisory(results.plan),
+    build: build ? { status: build.status, files: build.files ?? [], reason: build.reason, issueKey: build.issueKey } : null,
+    verify: verify ? { reason: verify.reason, eligibleForPR: verify.eligibleForPR } : null,
+    report: advisory(results.report)
+  };
+  return {
+    id: state.id, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
+    completed: state.completed, failedStage: state.failedStage, failureReason: state.failureReason ?? null, stages,
+    verification: verify ? { tests: verify.tests, sonarQualityGate: verify.sonarQualityGate, testEvidence: verify.testEvidence ?? null } : null,
+    mainGate: scout?.gate?.qualityGate ?? (state.mode === 'omega-inspection' ? verify?.sonarQualityGate : null),
+    openIssues: sonar?.total ?? null, issues: sonar?.issues ?? [], report: results.report?.finding ?? null, reason: build?.reason ?? null, traces,
+    draft: verify?.draft?.status === 'draft' ? { url: verify.draft.url, status: verify.draft.status } : null
+  };
+}
+
 async function snapshot() {
   const runs = [];
   const names = await listDirectory(root);
   for (const name of names.filter(n => /^[a-zA-Z0-9_-]{1,80}\.json$/.test(n))) {
     const state = await readState(join(root, name));
     if (!state || typeof state.id !== 'string' || !Number.isFinite(Date.parse(state.startedAt)) || !Array.isArray(state.completed)) continue;
-    const results = state.results ?? {};
-    const sonar = results.scout?.issues ?? results.verify?.sonarIssues;
-    const traces = ['plan', 'report'].flatMap(agent => results[agent]?.modelReceipt ? [{ agent, ...results[agent].modelReceipt }] : []);
-    runs.push({
-      id: state.id, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
-      completed: state.completed, failedStage: state.failedStage, verification: results.verify ? { tests: results.verify.tests, sonarQualityGate: results.verify.sonarQualityGate } : null,
-      openIssues: sonar?.total ?? null, issues: sonar?.issues ?? [], report: results.report?.finding ?? null, reason: results.build?.reason ?? null, traces
-    });
+    runs.push(summarizeRun(state));
   }
   const shifts = [];
   const shiftNames = await listDirectory(join(root, 'shifts'));
@@ -56,21 +81,64 @@ async function snapshot() {
   return { runs: runs.sort(byStart).slice(0, 200), shifts: shifts.sort(byStart), updatedAt: new Date().toISOString() };
 }
 
+function json(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+async function startPatrol(req, res, port) {
+  const allowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  if (!allowed.includes(req.headers.origin) || !String(req.headers['content-type']).startsWith('application/json')) {
+    return json(res, 403, { error: 'Patrol controls require the local dashboard.' });
+  }
+  if (manualPatrol) return json(res, 409, { error: 'A manually launched patrol is already on duty.' });
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (Buffer.byteLength(raw) > 2_048) return json(res, 413, { error: 'Request is too large.' });
+  }
+  const data = JSON.parse(raw);
+  if (!['inspection', 'live'].includes(data.mode)) return json(res, 400, { error: 'Invalid patrol mode.' });
+  if (manualPatrol) return json(res, 409, { error: 'A manually launched patrol is already on duty.' });
+  const id = `patrol-${Date.now()}`;
+  const child = spawn(process.execPath, ['src/cli.js', 'run', '--id', id, data.mode === 'live' ? '--live' : '--omega'], {
+    cwd: repo, env: { ...process.env, NIGHTWATCH_RUNS_DIR: root }, stdio: 'ignore', windowsHide: true
+  });
+  manualPatrol = child;
+  child.once('exit', () => { manualPatrol = null; });
+  child.once('error', () => { manualPatrol = null; });
+  await once(child, 'spawn');
+  return json(res, 202, { id, mode: data.mode });
+}
+
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'");
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (path === '/api/runs') { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(await snapshot())); }
+    if (req.method === 'POST' && path === '/api/patrols') return await startPatrol(req, res, server.address().port);
+    if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
+    if (path === '/api/runs') return json(res, 200, await snapshot());
+    const download = /^\/api\/run\/([a-zA-Z0-9_-]{1,80})\/(report|events)$/.exec(path);
+    if (download) {
+      const [, id, kind] = download;
+      const extension = kind === 'report' ? 'md' : 'jsonl';
+      const file = await readFile(join(root, `${id}.${extension}`)).catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      if (!file) { res.writeHead(404); return res.end('No recorded evidence'); }
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${id}.${extension}"`);
+      return res.end(file);
+    }
     if (!Object.hasOwn(assets, path)) { res.writeHead(404); return res.end('Not found'); }
     const [file, type] = assets[path];
     res.setHeader('Content-Type', type);
     res.end(await readFile(file));
   } catch {
-    res.writeHead(500);
-    res.end('Unable to load local run data');
+    json(res, 500, { error: 'The local Watch runtime could not complete the request.' });
   }
 });
 server.listen(Number(process.env.PORT || 4173), '127.0.0.1', () => console.log(`NightWatch command center: http://127.0.0.1:${server.address().port}`));

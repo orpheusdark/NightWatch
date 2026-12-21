@@ -1,7 +1,13 @@
-# My design direction
+# NightWatch design
 
-I chose a winter fortress as the visual metaphor for NightWatch: a vigilant crew guarding a repository through the night. I use original geometric artwork, a cold steel palette and restrained snowfall rather than franchise assets. I want technical status to remain legible even when the theme is cinematic.
+NightWatch presents repository operations as a winter-fortress command map. Original cinematic environment renders depict the fortress and war room. Three.js renders live 3D agent markers, their dependency routes, signal pulses, snow and camera transitions above the fortress render. The image is a visual map, while the WebGL layer is driven by the selected real run. The five stations inspect stored evidence:
 
-I started with a lightweight, responsive local command center that reads actual checkpoint files. I intentionally label dry runs and show unknown verification rather than inventing metrics. I chose CSS geometry for the initial dimensional fortress illustration to keep the preview inexpensive on modest hardware. A full interactive WebGL scene, authentication, and remote deployment are future work, not implemented claims.
+- Watchtower — repository scout and SonarQube findings.
+- War Table — Omega planner output and trace receipt.
+- Forge — Tirion repair status, candidate files and draft PR when available.
+- The Wall — real test and SonarQube quality-gate evidence.
+- Memory Tree — durable checkpoints and model-backed morning handover.
 
-To preview: run `npm run demo`, then `node src/server.js` and open http://127.0.0.1:4173. The server binds to loopback because it has no authentication. I do not expose it publicly.
+The command center reads the local API, exposes watch timing and cycle status, and lets the operator launch a read-only inspection or live patrol. Real recorded events and handovers can be downloaded. The operator controls are loopback-only and require a same-origin request. The visual system uses self-hosted Instrument Serif and Manrope, a responsive dark/light palette, keyboard-operable stations, and reduced-motion support.
+
+Run `npm start` and open http://127.0.0.1:4173. The application does not need external image or font requests while rendering.

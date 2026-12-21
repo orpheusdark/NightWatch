@@ -68,29 +68,49 @@ export async function runWatch({ id, runRoot, target, durationMs, intervalMs, pu
       await rename(temp, statePath);
     }
     await event(previous ? 'shift_resumed' : 'shift_started', { durationMs, intervalMs });
+    if (previous && !state.pendingCycle && !state.retryCycle) {
+      const failed = state.cycles.findLast(cycle => cycle.status === 'failed' && !cycle.recoveryAttempts);
+      if (failed) {
+        state.retryCycle = failed.cycleId;
+        state.nextCycleAt = Date.now();
+        await event('cycle_recovery_scheduled', { cycleId: failed.cycleId, reason: 'resume after model failure' });
+      }
+    }
     await checkpoint();
 
     while (!stopped && state.activeMs < durationMs) {
       if (Date.now() >= state.nextCycleAt || state.pendingCycle) {
-        state.pendingCycle ??= `${id}-${String(state.cycles.length + 1).padStart(3, '0')}`;
+        state.pendingCycle ??= state.retryCycle ?? `${id}-${String(state.cycles.length + 1).padStart(3, '0')}`;
+        state.retryCycle = null;
         const cycleId = state.pendingCycle;
+        const existingIndex = state.cycles.findIndex(cycle => cycle.cycleId === cycleId);
+        const existing = state.cycles[existingIndex];
+        let record;
         await checkpoint();
-        await event('cycle_started', { cycleId });
+        await event(existing ? 'cycle_recovery_started' : 'cycle_started', { cycleId });
         try {
           const { state: cycle } = await runOmegaInspection({ root: target, id: cycleId, runRoot, live: true, skipIssueKeys: state.attemptedIssues, publishDrafts });
           await saveMorningReport(new RunStore(runRoot, cycleId), cycle);
           const candidate = cycle.results.scout?.candidate?.key;
-          if (candidate && !state.attemptedIssues.includes(candidate)) state.attemptedIssues.push(candidate);
-          const record = { cycleId, status: cycle.status, gate: cycle.results.verify?.sonarQualityGate ?? 'unknown', openIssues: cycle.results.scout?.issues?.total ?? null,
+          if (candidate && cycle.results.build && !state.attemptedIssues.includes(candidate)) state.attemptedIssues.push(candidate);
+          record = { cycleId, status: cycle.status, failedStage: cycle.failedStage, gate: cycle.results.verify?.sonarQualityGate ?? cycle.results.scout?.gate?.qualityGate ?? 'unknown', openIssues: cycle.results.scout?.issues?.total ?? null,
             planTrace: cycle.results.plan?.modelReceipt?.traceId ?? null, reportTrace: cycle.results.report?.modelReceipt?.traceId ?? null };
-          state.cycles.push(record);
-          await event('cycle_finished', record);
         } catch {
-          state.cycles.push({ cycleId, status: 'failed' });
-          await event('cycle_failed', { cycleId });
+          record = { cycleId, status: 'failed' };
         }
+        if (existing) {
+          record.recoveryAttempts = (existing.recoveryAttempts ?? 0) + 1;
+          record.initialStatus = existing.initialStatus ?? existing.status;
+          if (record.status === 'completed') record.recoveredAt = new Date().toISOString();
+          state.cycles[existingIndex] = record;
+        } else {
+          state.cycles.push(record);
+        }
+        await event(existing ? 'cycle_recovery_finished' : 'cycle_finished', record);
         state.pendingCycle = null;
-        state.nextCycleAt = Date.now() + intervalMs;
+        const retry = record.status === 'failed' && !record.recoveryAttempts;
+        if (retry) state.retryCycle = cycleId;
+        state.nextCycleAt = Date.now() + (retry ? Math.min(intervalMs, 300_000) : intervalMs);
       }
       await checkpoint();
       if (stopped || state.activeMs >= durationMs) break;

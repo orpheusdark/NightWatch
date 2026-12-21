@@ -1,135 +1,186 @@
 import * as THREE from '/vendor/three.module.js';
 
-const container = document.getElementById('fortress-scene');
-if (!container) throw new Error('NightWatch scene container is missing');
+// Coordinates identify the landmarks in the original fortress render. The
+// projected Three.js markers are interactive agent states, not a decorative model.
+const landmarks = [
+  { stage: 'scout', x: .071, y: .235 },
+  { stage: 'plan', x: .551, y: .852 },
+  { stage: 'build', x: .867, y: .610 },
+  { stage: 'verify', x: .833, y: .257 },
+  { stage: 'report', x: .202, y: .645 }
+];
+const host = document.getElementById('fortress-scene');
+const mount = document.getElementById('map-render');
+const pins = new Map([...document.querySelectorAll('.map-pin')].map(pin => [pin.dataset.stage, pin]));
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const colors = { completed: 0x8be0b0, active: 0xffc477, failed: 0xff847c, skipped: 0xd9b683, waiting: 0x9cb6c5 };
+const world = (x, y, z = 0) => new THREE.Vector3((x - .5) * 20, (.5 - y) * 10, z);
+let stageStates = Object.fromEntries([...pins].map(([stage, pin]) => [stage, pin.dataset.state || 'waiting']));
+let activeStage = [...pins].find(([, pin]) => pin.getAttribute('aria-pressed') === 'true')?.[0] ?? null;
 
-const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const viewNames = ['overview', 'wall', 'tree', 'fire', 'table'];
-const presets = {
-  overview: { p: [25, 18, 28], t: [0, 3, 0] },
-  wall: { p: [18, 8, 22], t: [3, 5, -4] },
-  tree: { p: [-15, 10, 16], t: [-8, 5, -2] },
-  fire: { p: [12, 7, 14], t: [8, 2, 1] },
-  table: { p: [7, 7, 10], t: [2, 1, 3] }
-};
-
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-} catch (error) {
-  container.textContent = 'WebGL is unavailable for this visualization.';
-  container.setAttribute('role', 'status');
-}
-if (!renderer) throw new Error('WebGL unavailable');
-
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-renderer.setSize(container.clientWidth || 640, container.clientHeight || 420, false);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-container.replaceChildren(renderer.domElement);
-container.style.touchAction = 'none';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x081426);
-scene.fog = new THREE.FogExp2(0x101e35, 0.018);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 180);
-const root = new THREE.Group();
-scene.add(root);
-
-scene.add(new THREE.HemisphereLight(0x9bbde4, 0x172033, 1.6));
-const moon = new THREE.DirectionalLight(0xb5d4ff, 2.2);
-moon.position.set(-24, 34, 18); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); root.add(moon);
-const amber = new THREE.PointLight(0xffa64d, 25, 25, 2); amber.position.set(8, 4, 2); root.add(amber);
-
-const mat = (color, roughness = 0.85, emissive = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.08, emissive, emissiveIntensity: emissive ? 1.4 : 0 });
-const stone = mat(0x202a35), stoneEdge = mat(0x34414d), snow = mat(0xe5eff4, 1), pine = mat(0x142c30), trunk = mat(0x342c28), ice = mat(0x83b9ca, 0.35), gold = mat(0xffb14b, 0.5, 0xff641d);
-const box = (size, material, position, parent = root) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...size), material); m.position.set(...position); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
-const cone = (r, h, material, position, parent = root) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), material); m.position.set(...position); m.castShadow = true; parent.add(m); return m; };
-
-// Layered, irregular snow drifts make the ground read as a real landscape.
-box([76, 1, 62], mat(0x9eb8c7), [0, -0.7, 0]);
-for (let i = 0; i < 34; i++) {
-  const x = (i * 19 % 69) - 34, z = (i * 31 % 55) - 27;
-  const drift = new THREE.Mesh(new THREE.SphereGeometry(2 + (i % 4), 8, 5), snow);
-  drift.scale.y = 0.14 + (i % 3) * 0.05; drift.position.set(x, -0.1, z); drift.receiveShadow = true; root.add(drift);
-}
-
-// Fortress keep, battlements, inner gate and long ice wall.
-box([18, 10, 12], stone, [0, 4.5, -4]);
-box([21, 1.3, 14.5], snow, [0, 9.9, -4]);
-for (let x = -8; x <= 8; x += 4) box([2.1, 2, 2], stoneEdge, [x, 11.3, -4]);
-for (const x of [-8.5, 8.5]) { box([3.5, 14, 4], stone, [x, 6, -4]); box([4, 1, 4.5], snow, [x, 13.1, -4]); }
-box([5, 6, 0.8], mat(0x0c1119), [0, 2.4, 2.15]);
-box([30, 6, 2.2], ice, [18, 2.5, -12]).userData.view = 'wall';
-for (let x = 4; x < 33; x += 4) box([1.2, 8 + (x % 3), 3], ice, [x, 4, -12]);
-for (let x = 4; x < 33; x += 8) box([2.4, 1, 3.3], snow, [x, 8.5, -12]);
-
-function conifer(x, z, scale = 1) {
-  const group = new THREE.Group(); group.position.set(x, 0, z); group.scale.setScalar(scale); root.add(group);
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 3.5, 6), trunk); t.position.y = 1.7; group.add(t);
-  [2.4, 3.6, 4.7].forEach((y, i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(2.5 - i * .45, 3.2, 8), pine); c.position.y = y; c.castShadow = true; group.add(c); });
-}
-[[-24,-13,1.2],[-29,-3,.9],[-20,13,1.3],[27,12,1.1],[33,3,.8]].forEach(v => conifer(...v));
-
-// Original stone details and distant ridgelines add depth without external assets.
-for (const x of [-8.5, 8.5]) {
-  for (const offset of [-1.4, 0, 1.4]) {
-    box([.9, 1.5, .9], stoneEdge, [x + offset, 14.1, -2]);
-    box([.9, 1.5, .9], stoneEdge, [x + offset, 14.1, -6]);
-  }
-  for (const y of [3, 7, 10]) {
-    box([.85, 1.25, .25], mat(0x131c25, .6, 0x9d5920), [x, y, -1.92]);
+function sizeFallback() {
+  const width = host.clientWidth, height = host.clientHeight;
+  const imageWidth = Math.min(width, height * 2), imageHeight = imageWidth / 2;
+  for (const point of landmarks) {
+    const pin = pins.get(point.stage);
+    pin.style.left = `${(width - imageWidth) / 2 + point.x * imageWidth}px`;
+    pin.style.top = `${(height - imageHeight) / 2 + point.y * imageHeight}px`;
   }
 }
-for (let row = 0; row < 4; row++) {
-  for (let x = -6; x <= 6; x += 3) {
-    const px = x + (row % 2 ? .8 : 0);
-    if (row < 3 && Math.abs(px) < 3) continue;
-    box([2.6, .52, .14], stoneEdge, [px, 1.25 + row * 1.75, 2.1]);
+
+function startScene() {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: 'low-power' }); }
+  catch { return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x0b1219, 1);
+  renderer.domElement.style.opacity = '0';
+  renderer.domElement.style.transition = 'opacity .5s ease';
+  mount.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-10, 10, 5, -5, .1, 80);
+  camera.position.set(0, 0, 20);
+  scene.add(new THREE.AmbientLight(0xc9dcf1, 2.2));
+  const sunlight = new THREE.DirectionalLight(0xffd1a0, 3);
+  sunlight.position.set(-3, 7, 9);
+  scene.add(sunlight);
+
+  const imagePlane = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshBasicMaterial({ color: 0x273342 }));
+  scene.add(imagePlane);
+  new THREE.TextureLoader().load('/assets/fortress.webp', texture => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    imagePlane.material.map = texture;
+    imagePlane.material.color.set(0xffffff);
+    imagePlane.material.needsUpdate = true;
+    renderer.domElement.style.opacity = '1';
+  }, undefined, () => { renderer.domElement.style.opacity = '0'; });
+
+  const nodes = landmarks.map(point => {
+    const group = new THREE.Group();
+    group.position.copy(world(point.x, point.y, .25));
+    const material = new THREE.MeshStandardMaterial({ color: colors.waiting, emissive: colors.waiting, emissiveIntensity: .5, metalness: .66, roughness: .32 });
+    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.12, 2), material);
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: colors.waiting, transparent: true, opacity: .65 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.25, .014, 6, 48), ringMaterial);
+    ring.rotation.x = .55;
+    const haloMaterial = new THREE.MeshBasicMaterial({ color: colors.waiting, transparent: true, opacity: .24, side: THREE.DoubleSide });
+    const halo = new THREE.Mesh(new THREE.RingGeometry(.31, .33, 48), haloMaterial);
+    halo.position.z = -.03;
+    group.add(orb, ring, halo);
+    scene.add(group);
+    return { ...point, group, orb, ring, halo, material, ringMaterial, haloMaterial, state: 'waiting' };
+  });
+
+  const edges = nodes.slice(0, -1).map((source, index) => {
+    const destination = nodes[index + 1];
+    const a = source.group.position, b = destination.group.position;
+    const middle = a.clone().lerp(b, .5); middle.z = .8; middle.y += .3;
+    const path = new THREE.QuadraticBezierCurve3(a.clone(), middle, b.clone());
+    const material = new THREE.LineBasicMaterial({ color: 0x95acb8, transparent: true, opacity: .2 });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.getPoints(64)), material);
+    const signal = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffcd88 }));
+    signal.visible = false;
+    scene.add(line, signal);
+    return { source, destination, path, material, signal };
+  });
+
+  const snowCount = 115;
+  const snowPositions = new Float32Array(snowCount * 3);
+  const snowStart = [];
+  for (let i = 0; i < snowCount; i++) {
+    const x = ((i * 71 % 1009) / 1009 - .5) * 24;
+    const y = ((i * 137 % 997) / 997 - .5) * 13;
+    snowStart.push({ x, y, speed: .1 + (i % 6) * .045 });
   }
+  const snowGeometry = new THREE.BufferGeometry();
+  const snowAttribute = new THREE.BufferAttribute(snowPositions, 3);
+  snowGeometry.setAttribute('position', snowAttribute);
+  const snow = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: 0xdceef5, size: .035, transparent: true, opacity: .3, sizeAttenuation: true, depthWrite: false }));
+  snow.frustumCulled = false;
+  scene.add(snow);
+
+  let width = 1, height = 1, desiredZoom = 1, viewCenter = new THREE.Vector2();
+  const projected = new THREE.Vector3();
+  const start = performance.now();
+  function resize() {
+    width = host.clientWidth || 800;
+    height = host.clientHeight || 400;
+    const ratio = width / height;
+    const halfHeight = Math.max(5, 10 / ratio);
+    camera.left = -halfHeight * ratio; camera.right = halfHeight * ratio;
+    camera.bottom = -halfHeight; camera.top = halfHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+  function focus(stage) {
+    const node = nodes.find(item => item.stage === stage);
+    if (!node || width < 560 || motionPreference.matches) {
+      viewCenter.set(0, 0); desiredZoom = 1;
+    } else {
+      desiredZoom = 1.035;
+      viewCenter.set(THREE.MathUtils.clamp(node.group.position.x * .05, -.25, .25), THREE.MathUtils.clamp(node.group.position.y * .05, -.18, .18));
+    }
+  }
+  function update(states) {
+    for (const node of nodes) {
+      node.state = states[node.stage] || 'waiting';
+      const color = colors[node.state] ?? colors.waiting;
+      node.material.color.setHex(color); node.material.emissive.setHex(color);
+      node.ringMaterial.color.setHex(color); node.haloMaterial.color.setHex(color);
+      node.material.emissiveIntensity = node.state === 'active' ? 1.8 : .65;
+    }
+    for (const edge of edges) {
+      const running = edge.destination.state === 'active';
+      const done = edge.source.state === 'completed' && ['completed', 'skipped'].includes(edge.destination.state);
+      edge.material.color.setHex(running ? colors.active : done ? colors.completed : colors.waiting);
+      edge.material.opacity = running ? .78 : done ? .52 : .17;
+      edge.signal.visible = running;
+    }
+  }
+  function animate(now) {
+    const t = (now - start) / 1000;
+    const eased = motionPreference.matches ? 1 : .07;
+    camera.position.x += (viewCenter.x - camera.position.x) * eased;
+    camera.position.y += (viewCenter.y - camera.position.y) * eased;
+    camera.zoom += (desiredZoom - camera.zoom) * eased;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    for (const node of nodes) {
+      if (!motionPreference.matches) {
+        node.ring.rotation.y = t * .7 + node.x * 4;
+        const pulse = node.state === 'active' ? 1 + .26 * Math.sin(t * 3.6) : 1;
+        node.halo.scale.setScalar(pulse);
+        node.orb.rotation.z = t * .3;
+      }
+      projected.copy(node.group.position).project(camera);
+      pins.get(node.stage).style.left = `${THREE.MathUtils.clamp((projected.x * .5 + .5) * width, 18, width - 18)}px`;
+      pins.get(node.stage).style.top = `${THREE.MathUtils.clamp((.5 - projected.y * .5) * height, 18, height - 25)}px`;
+    }
+    if (!motionPreference.matches) {
+      edges.forEach((edge, index) => { if (edge.signal.visible) edge.signal.position.copy(edge.path.getPoint((t * .45 + index * .13) % 1)); });
+      snowStart.forEach((flake, index) => {
+        snowAttribute.setXYZ(index, flake.x + Math.sin(t * .2 + index) * .35, ((flake.y - t * flake.speed + 13 * 1000) % 13) - 6.5, .75);
+      });
+      snowAttribute.needsUpdate = true;
+    }
+    snow.visible = !motionPreference.matches;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  new ResizeObserver(resize).observe(host);
+  resize();
+  update(stageStates);
+  focus(activeStage);
+  if (motionPreference.matches) renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+  return { update, focus };
 }
-for (let x = -6; x <= 6; x += 4) {
-  box([1.05, 1.9, .23], mat(0x151d28, .7, 0x9d5920), [x, 7.2, 2.16]);
-  box([1.4, .2, .38], stoneEdge, [x, 6.2, 2.25]);
-}
-const ridge = mat(0x283b50, 1), ridgeSnow = mat(0x859caf, 1);
-for (let i = 0; i < 12; i++) {
-  const x = -54 + i*10, height = 12 + (i*7 % 17), z = -39 - (i%3)*7;
-  cone(9 + i%3, height, ridge, [x, height*.4-2, z]);
-  cone(3.9, height*.42, ridgeSnow, [x, height*.85-2, z]);
-}
-// Pale branching memory tree, deliberately abstract and original.
-const memoryTree = new THREE.Group(); memoryTree.position.set(-9, 0, -1); root.add(memoryTree);
-const branchMat = mat(0xc1e2eb, 0.5, 0x173645);
-function branch(a, b, r = .18) { const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va); const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .65, r, d.length, 7), branchMat); m.position.copy(va).add(vb).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.userData.view = 'tree'; memoryTree.add(m); }
-branch([0,0,0],[0,8,0],.3); [[-3,4,-.2],[-4,6,0],[-2,7,.2],[3,4,0],[4,6,-.3],[2,7,0]].forEach(p => branch([0, p[1]-1.5, 0], p, .16));
-for (let i=0;i<14;i++) { const a=(i*2.4), y=3.5+(i%4)*1.1; branch([Math.sin(a)*.6,y-.5,Math.cos(a)*.5],[Math.sin(a)*2.5,y,Math.cos(a)*2],.09); }
 
-function fire(x, z) { const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); for (let i=0;i<4;i++) { const log = box([2.3,.3,.3], trunk, [0,.4,0], g); log.rotation.y = i * Math.PI / 2; log.rotation.z = .08; } const flame = new THREE.Mesh(new THREE.ConeGeometry(.7, 2.1, 7), gold); flame.position.y=1.5; flame.userData.view = 'fire'; g.add(flame); const light = new THREE.PointLight(0xff8a38, 18, 13, 2); light.position.y=2; g.add(light); return flame; }
-const flames = [fire(8,2), fire(-3,8), fire(24,-7)];
-
-const table = new THREE.Group(); table.position.set(3,0,4); root.add(table); const top = new THREE.Mesh(new THREE.CylinderGeometry(4,4.2,.55,32), mat(0x2b2427)); top.position.y=1.3; top.castShadow=true; top.userData.view = 'table'; table.add(top); const leg = new THREE.Mesh(new THREE.CylinderGeometry(.8,1.1,1.4,8), trunk); leg.position.y=.45; table.add(leg);
-for (let i=0;i<8;i++) { const marker = new THREE.Mesh(new THREE.ConeGeometry(.22,.6,5), i%2?gold:ice); const a=i*Math.PI/4; marker.position.set(Math.cos(a)*2.5,1.8,Math.sin(a)*2.5); marker.userData.view='table'; table.add(marker); }
-
-const ravens = []; for (let i=0;i<5;i++) { const r = new THREE.Group(); r.position.set(-18+i*8, 12+(i%2)*2, -2-i*2); const body = new THREE.Mesh(new THREE.SphereGeometry(.35,6,5), mat(0x111724)); r.add(body); const wing = new THREE.Mesh(new THREE.PlaneGeometry(1.2,.35), mat(0x080b12)); wing.position.x=.55; r.add(wing); r.userData.phase=i; root.add(r); ravens.push(r); }
-
-let target = new THREE.Vector3(), yaw = .7, pitch = .42, distance = 39, dragging = false, last = {x:0,y:0};
-function setView(view = 'overview') { const p = presets[view] || presets.overview; const pos = new THREE.Vector3(...p.p); target.set(...p.t); distance = pos.distanceTo(target); yaw = Math.atan2(pos.x-target.x, pos.z-target.z); pitch = Math.asin((pos.y-target.y)/distance); container.dispatchEvent(new CustomEvent('nightwatch:scene-select',{detail:{view},bubbles:true})); }
-function updateCamera() { camera.position.set(target.x + Math.sin(yaw)*Math.cos(pitch)*distance, target.y + Math.sin(pitch)*distance, target.z + Math.cos(yaw)*Math.cos(pitch)*distance); camera.lookAt(target); }
-setView('overview');
-
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
-renderer.domElement.addEventListener('pointerdown', e => { dragging=true; last={x:e.clientX,y:e.clientY}; renderer.domElement.setPointerCapture(e.pointerId); renderer.domElement.style.cursor='grabbing'; });
-renderer.domElement.addEventListener('pointermove', e => { if (!dragging) return; yaw -= (e.clientX-last.x)*.008; pitch = THREE.MathUtils.clamp(pitch-(e.clientY-last.y)*.006, -.15, 1.2); last={x:e.clientX,y:e.clientY}; });
-renderer.domElement.addEventListener('pointerup', e => { dragging=false; renderer.domElement.releasePointerCapture(e.pointerId); renderer.domElement.style.cursor='grab'; });
-renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); distance=THREE.MathUtils.clamp(distance+e.deltaY*.025, 12, 70); }, {passive:false});
-renderer.domElement.addEventListener('click', e => { if (Math.abs(e.clientX-last.x)>5) return; const ray = new THREE.Raycaster(); const point = new THREE.Vector2((e.offsetX/renderer.domElement.clientWidth)*2-1, -(e.offsetY/renderer.domElement.clientHeight)*2+1); ray.setFromCamera(point,camera); const hit=ray.intersectObjects(root.children,true).find(h=>h.object.userData.view); if(hit) setView(hit.object.userData.view); });
-renderer.domElement.style.cursor='grab'; renderer.domElement.setAttribute('aria-label','Interactive NightWatch fortress scene');
-
-const clock = new THREE.Clock();
-function resize() { const w=container.clientWidth||640, h=container.clientHeight||420; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false); }
-window.addEventListener('resize', resize); resize();
-function animate() { const t=clock.getElapsedTime(); if (!prefersReduced) { flames.forEach((f,i)=>{f.scale.y=1+Math.sin(t*5+i)*.12;}); ravens.forEach((r,i)=>{r.position.x += Math.sin(t*.3+i)*.002; r.rotation.z=Math.sin(t*4+i)*.08;}); } updateCamera(); renderer.render(scene,camera); requestAnimationFrame(animate); }
-animate();
-export { setView };
+const controller = startScene();
+if (!controller) { new ResizeObserver(sizeFallback).observe(host); sizeFallback(); }
+document.addEventListener('nightwatch:map-state', event => { stageStates = event.detail.states; controller?.update(stageStates); });
+document.addEventListener('nightwatch:focus', event => { activeStage = event.detail.stage; controller?.focus(activeStage); });
+document.getElementById('reset-map').addEventListener('click', () => { controller?.focus(null); });

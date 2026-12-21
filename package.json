@@ -16,6 +16,8 @@
     "crash-test": "node src/crash-recovery.js"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/instrument-serif": "^5.3.1",
     "@future-agi/omega-core": "^1.9.0",
     "@future-agi/omega-memory": "^1.9.0",
     "@future-agi/omega-sdk": "^1.9.0",

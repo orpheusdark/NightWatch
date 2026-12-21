@@ -46,7 +46,7 @@ Use `node src/cli.js run --id live-patrol --live` to execute a real Omega-manage
 
 Start an unattended six-hour watch with `npm run watch -- --id night-shift --hours 6 --interval-minutes 30`. Resume using the same ID and settings after interruption. Actual active runtime, cycles, heartbeats, and agent traces are saved beneath `runs/shifts/night-shift`. Short scheduler checks never count as six-hour evidence. Run `npm run crash-test` to demonstrate a real forced process stop and checkpoint recovery.
 
-Run `npm start` and open <http://127.0.0.1:4173> for the interactive winter fortress, shift progress, quality status, agent checkpoints and handovers.
+Run `npm start` and open <http://127.0.0.1:4173> for the cinematic command map with real interactive 3D status markers. Select the Watchtower, War Table, Forge, Wall or Memory Tree to inspect the corresponding agent evidence and use the Ranger and Watch controls to launch a real local operation. The interface supports keyboard navigation, responsive typography, dark/light mode, reduced motion and downloadable checkpoints and raven dispatches.
 
 ## Live integration setup
 
