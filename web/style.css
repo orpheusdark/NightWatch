@@ -371,7 +371,17 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .scroll-download { display:inline-flex;align-items:center;justify-content:center;padding:11px;border:1px solid var(--line);border-radius:5px;font-size:11px;font-weight:650; }
 .scroll-download.primary { border-color:var(--gold); }
 .dawn-status { display:block;color:var(--gold)!important;margin-top:3px; }
-.intro { background-image:linear-gradient(90deg,#08121bea 0%,#0a141bc0 47%,#0b141b10 78%),linear-gradient(180deg,rgba(255,176,112,var(--dawn-glow,0)) 0%,transparent 80%),url('/assets/banner.webp'); }
+.intro {
+  background-image:linear-gradient(90deg,#08121bea 0%,#0a141bc0 47%,#0b141b10 78%),
+    linear-gradient(180deg,rgba(255,176,112,var(--dawn-glow,0)) 0%,transparent 80%),
+    url('/assets/banner.webp');
+  background-size:cover,cover,cover;
+  background-position:center,center,right center;
+  background-repeat:no-repeat;
+}
+@media(max-width:640px) {
+  .intro { background-position:center,center,69% center; }
+}
 @media(max-width:1000px) { .navigation nav { gap:9px; } .navigation nav a { font-size:10px; } }
 @media(max-width:850px) { .evidence-grid { grid-template-columns:1fr; } }
 @media(max-width:640px) {
