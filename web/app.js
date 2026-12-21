@@ -431,7 +431,7 @@ async function startOperation(live) {
 
 function theme(light) {
   document.body.classList.toggle('light', light);
-  $('theme-label').textContent = light ? 'Dark' : 'Light';
+  $('theme').title = light ? 'Switch to dark theme' : 'Switch to light theme';
   $('theme').setAttribute('aria-pressed', String(light));
 }
 try { theme(localStorage.getItem('nw-theme') === 'light'); } catch { theme(false); }
@@ -524,11 +524,11 @@ function createAmbientAudio() {
         await context.suspend();
       }
       toggle.setAttribute('aria-pressed', String(enabled));
-      toggle.textContent = enabled ? 'Sound on' : 'Sound off';
+      toggle.title = enabled ? 'Mute ambient sound' : 'Enable ambient sound';
     } catch {
       enabled = false;
       toggle.setAttribute('aria-pressed', 'false');
-      toggle.textContent = 'Sound unavailable';
+      toggle.title = 'Ambient sound unavailable';
     }
   });
   document.addEventListener('visibilitychange', () => {
