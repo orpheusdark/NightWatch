@@ -124,13 +124,12 @@ const server = createServer(async (req, res) => {
     if (download) {
       const [, id, kind] = download;
       const extension = kind === 'report' ? 'md' : 'jsonl';
-      const file = await readFile(join(root, `${id}.${extension}`)).catch(error => {
-        if (error.code === 'ENOENT') return null;
-        throw error;
-      });
-      if (!file) { res.writeHead(404); return res.end('No recorded evidence'); }
+      const expectedName = `${id}.${extension}`;
+      const filename = (await listDirectory(root)).find(name => name === expectedName);
+      if (!filename) { res.writeHead(404); return res.end('No recorded evidence'); }
+      const file = await readFile(join(root, filename));
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${id}.${extension}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       return res.end(file);
     }
     if (!Object.hasOwn(assets, path)) { res.writeHead(404); return res.end('Not found'); }
