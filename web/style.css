@@ -268,3 +268,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .run-select-header { display:flex;align-items:center;justify-content:space-between;gap:8px; }
 .run-select-header .quiet { padding:4px 8px;color:#c8d2df;border-color:#64798780;background:#0b1720b0;font-size:10px; }
 .run-select-header .quiet[aria-pressed=true] { color:#d6c29b; }
+.wall-weather canvas { display:block;width:100%;height:100%; }
+@media(max-width:640px) {
+  .navigation nav { flex-wrap:wrap; overflow-x:visible; justify-content:center; gap:4px 12px; }
+}
