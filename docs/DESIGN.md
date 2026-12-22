@@ -1,6 +1,6 @@
 # NightWatch design
 
-NightWatch presents repository operations as a winter-fortress command map. Original cinematic environment renders depict the fortress, war room, black-and-silver heraldic banner and frozen memory tree. Three.js renders live 3D agent markers, their dependency routes, ravens, signal fires and camera transitions above the fortress render. The image is a visual map, while the WebGL layer is driven by the selected real run. The five stations inspect stored evidence:
+NightWatch presents repository operations as a winter-fortress command map. Original cinematic environment renders depict the fortress, war room, black-and-silver heraldic banner and frozen memory tree. Castle Black is an original Three.js environment with volumetric stone buildings, textured ice, timber walkways, snow terrain, courtyard furniture and a branching memory tree. Operators can rotate, pan, zoom, use keyboard movement and fly to specific landmarks. The selected run drives station markers, cloaked agent avatars, checkpoint delivery, raven flights and critical signal fires. The five stations inspect stored evidence:
 
 - Watchtower — repository scout and SonarQube findings.
 - War Table — Omega planner output and trace receipt.
@@ -32,7 +32,7 @@ The Watch Bell observes new real failure, completion, recovery and critical-find
 
 ## Cinematic realm and image credits
 
-The opening, story chapters, full-screen Castle Black, Compass and individual station views preserve the same live data source. Three.js provides the map nodes and routes, active-stage work rings, signal flames, raven flights and 3D portal camera travel. Director's Cut uses only actual recorded event timestamps and checkpoint order. The replay is explicitly labelled and does not start another agent operation. The timeline selects a real record, and emergency signals link to the affected run. Training Grounds displays actual GitHub intake for the separate repository.
+The opening, story chapters, full-screen Castle Black, Compass and individual station views preserve the same live data source. Three.js provides the actual navigable fortress and Wall, active-stage rangers, signal flames, raven flights and camera travel. The high-altitude entrance descends into this same 3D environment through layered clouds. Recorded checkpoint animations and dispatches are explicitly labelled as playback. Director's Cut uses only actual recorded event timestamps and checkpoint order. The replay is explicitly labelled and does not start another agent operation. The timeline selects a real record, and emergency signals link to the affected run. Training Grounds displays actual GitHub intake for the separate repository.
 
 The website uses the following independently licensed photography of an authentic Game of Thrones filming location:
 

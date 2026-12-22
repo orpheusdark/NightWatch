@@ -742,3 +742,68 @@ body.arriving-castle .travel-relics,body.opening-active .travel-relics { visibil
   .castle-view .map-panel>.status-strip .mini-progress { margin-top:5px; }
   .castle-view .castle-activity { top:180px; }
 }
+/* Free camera and presets keep the fortress usable on desktop and touch. */
+.interactive-world .map-render { pointer-events:auto; }
+.interactive-world .map-render canvas { cursor:grab;touch-action:none;outline:none; }
+.interactive-world .map-render canvas.dragging { cursor:grabbing; }
+.interactive-world .map-render canvas:focus-visible { outline:2px solid #d4b784;outline-offset:-3px; }
+.interactive-world .map-shade { pointer-events:none;background:linear-gradient(180deg,#06101a50,transparent 24%,transparent 79%,#07101990); }
+.camera-controls { position:absolute;left:50%;bottom:48px;transform:translateX(-50%);z-index:5;display:grid;justify-items:center;gap:6px;padding:9px 12px;background:#0b151ed9;border:1px solid #a1b7c75c;border-radius:7px;max-width:calc(100% - 25px);color:#d7e4eb;backdrop-filter:blur(10px); }
+.camera-presets,.camera-direction { display:flex;justify-content:center;gap:5px; }
+.camera-controls button { padding:6px 10px;white-space:nowrap; }
+.camera-direction button { min-width:32px;padding:4px 7px;font-size:15px;line-height:1.25; }
+.camera-controls small { font-size:9px;line-height:1.35;text-align:center; }
+.interactive-world .map-pin { z-index:2; }
+.interactive-world .station-preview { bottom:145px; }
+@media(max-width:759px) {
+  .camera-controls { bottom:35px;padding:7px;gap:4px;width:min(330px,calc(100% - 12px)); }
+  .camera-controls button { padding:4px 6px;font-size:10px; }
+  .camera-direction button { min-width:27px;font-size:14px; }
+  .camera-controls small { font-size:8px; }
+  .interactive-world .station-preview { bottom:128px; }
+}
+.camera-direction { align-items:center;flex-wrap:wrap; }
+.camera-direction select { width:auto;max-width:135px;font-size:10px;padding:5px 7px; }
+.castle-view.explore-mode .status-strip { visibility:hidden;pointer-events:none; }
+.castle-view.explore-mode .castle-activity { top:105px; }
+@media(min-width:760px) {
+  .camera-controls { grid-template-columns:auto auto;gap:5px 8px;max-width:calc(100% - 42px); }
+  .camera-controls small { grid-column:1/-1; }
+}
+@media(max-width:759px) {
+  .camera-direction select { max-width:106px;font-size:9px;padding:4px; }
+  .camera-direction button { min-width:23px; }
+  .castle-view.explore-mode .status-strip { display:none; }
+  .castle-view.explore-mode .castle-activity { top:10px; }
+}
+.camera-controls { width:max-content;max-width:calc(100% - 24px); }
+.camera-presets,.camera-direction { align-items:center; }
+.camera-controls button { align-self:center;min-height:0;height:auto;font-size:11px; }
+.camera-direction select { flex:0 0 auto;width:120px; }
+@media(min-width:760px) {
+  .camera-controls { grid-template-columns:max-content max-content;align-items:center; }
+  .camera-presets,.camera-direction { flex-wrap:nowrap; }
+}
+@media(max-width:759px) {
+  .camera-controls { width:min(355px,calc(100% - 12px)); }
+  .camera-presets,.camera-direction { flex-wrap:wrap; }
+  .camera-controls button { font-size:10px; }
+  .camera-direction select { width:108px; }
+}
+/* The descent now reveals the actual WebGL environment through cloud layers. */
+.castle-arrival { background:transparent; }
+.arrival-landscape { display:none; }
+.flight-readout { position:absolute;top:215px;left:50%;transform:translateX(-50%);z-index:5;max-width:90%;padding:5px 11px;pointer-events:none;text-align:center;font:600 11px/1.4 Georgia,serif;color:#ffe0ad;background:#12181fdb;border:1px solid #ae8c5e; }
+.castle-view.explore-mode .flight-readout { top:141px; }
+@media(max-width:759px){ .flight-readout,.castle-view.explore-mode .flight-readout {top:44px;font-size:10px;} }
+@media(max-width:759px) {
+  .castle-view .command-dock-title { flex-basis:100%; }
+  .castle-view .command-dock { gap:7px;padding:10px 14px; }
+  .castle-view .command-dock-title h1 { font-size:36px; }
+  .castle-view .command-dock-title .eyebrow { white-space:normal; }
+  .castle-view .command-dock button { font-size:10px;padding:7px 8px; }
+  .castle-view .cinematic-map { height:60svh;min-height:420px; }
+  body[data-route="castle"] .travel-relic { width:53px;bottom:100px; }
+  body[data-route="castle"] .relic-model { width:43px;height:43px; }
+  body[data-route="castle"] .relic-caption { font-size:7px; }
+}

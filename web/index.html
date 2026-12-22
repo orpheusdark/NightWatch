@@ -92,7 +92,7 @@
     </section>
     <section id="castle-view" class="castle-view" aria-label="Castle Black live operations">
       <div id="operations" class="command-dock">
-        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>
+        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" class="quiet" id="replay-ravens" disabled>Replay ravens</button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>
       <div class="intro-actions" id="patrol-controls" hidden><div class="run-select-header"><label class="select-label" for="patrol-target">Patrol repository</label><select id="patrol-target" class="target-select"><option value="nightwatch">NightWatch</option><option value="test">Training grounds</option></select></div><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
 
       </div>
@@ -106,11 +106,11 @@
       <article><p>Completed patrols</p><strong id="shift-cycles">—</strong><small id="shift-status">No watch recorded</small><small id="dawn-status" class="dawn-status"></small></article>
     </section>
         <div id="fortress-scene" class="map-scene cinematic-map" aria-label="Interactive winter fortress and animated workflow routes">
-          <div id="map-render" class="map-render" aria-hidden="true"></div>
+          <div id="map-render" class="map-render"></div>
           <div class="map-shade" aria-hidden="true"></div>
 
 
-          <div id="station-preview" class="station-preview" hidden></div><div class="castle-activity" id="castle-activity" role="status">Awaiting patrol evidence</div>
+          <div id="station-preview" class="station-preview" hidden></div><div class="castle-activity" id="castle-activity" role="status">Awaiting patrol evidence</div><p id="flight-readout" class="flight-readout" role="status" hidden></p>
           <div class="map-nodes" id="map-nodes">
             <button type="button" class="map-pin" data-stage="scout" aria-label="Watchtower, Scout" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>WATCHTOWER</b><small>Scout</small></span></button>
             <button type="button" class="map-pin" data-stage="plan" aria-label="War table, Planner" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>WAR TABLE</b><small>Planner</small></span></button>
@@ -118,9 +118,14 @@
             <button type="button" class="map-pin" data-stage="verify" aria-label="Ice wall, Verifier" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>ICE WALL</b><small>Verifier</small></span></button>
             <button type="button" class="map-pin" data-stage="report" aria-label="Memory tree, Reporter" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>MEMORY TREE</b><small>Reporter</small></span></button>
           </div>
-          <div class="map-caption"><span class="map-coordinate">CASTLE BLACK · LIVE OPERATIONS</span><span class="map-hint">Hover to preview · select to enter</span></div>
+          <div class="camera-controls" aria-label="Castle camera controls">
+            <div class="camera-presets"><button class="quiet" type="button" data-camera="overview">Overlook</button><button class="quiet" type="button" data-camera="courtyard">Courtyard</button><button class="quiet" type="button" data-camera="wall">The Wall</button><button class="quiet" type="button" id="camera-hud" aria-pressed="false">Hide metrics</button></div>
+            <div class="camera-direction"><select id="camera-station" aria-label="Fly to a landmark"><option value="">Fly to landmark</option><option value="scout">Watchtower</option><option value="plan">War Table</option><option value="build">Forge</option><option value="verify">Ice Wall</option><option value="report">Memory Tree</option></select><button class="quiet" type="button" data-camera="left" aria-label="Orbit left">↶</button><button class="quiet" type="button" data-camera="right" aria-label="Orbit right">↷</button><button class="quiet" type="button" data-camera="up" aria-label="Tilt up">↑</button><button class="quiet" type="button" data-camera="down" aria-label="Tilt down">↓</button><button class="quiet" type="button" data-camera="closer" aria-label="Zoom in">+</button><button class="quiet" type="button" data-camera="farther" aria-label="Zoom out">−</button></div>
+            <small>Drag to orbit · Shift-drag to pan · Scroll or pinch to zoom · WASD to move</small>
+          </div>
+          <div class="map-caption"><span class="map-coordinate" id="camera-mode">CASTLE BLACK · 3D EXPLORATION</span><span class="map-hint">Select a station to inspect its evidence</span></div>
         </div>
-        <div class="map-intelligence"><a id="signal-status" class="signal-status" href="#war-table">Signal fires · Awaiting evidence</a><p id="dispatch-status" class="dispatch-status" role="status">Awaiting a recorded dispatch</p><button id="replay-ravens" class="quiet" type="button" disabled>Replay dispatches</button></div><div class="stage-rail" role="group" aria-label="Agent stages">
+        <div class="map-intelligence"><a id="signal-status" class="signal-status" href="#war-table">Signal fires · Awaiting evidence</a><p id="dispatch-status" class="dispatch-status" role="status">Awaiting a recorded dispatch</p></div><div class="stage-rail" role="group" aria-label="Agent stages">
           <button data-stage="scout" type="button" aria-pressed="false"><span class="stage-index">01</span><span><b>Scout</b><small data-stage-status="scout">Waiting</small></span></button>
           <button data-stage="plan" type="button" aria-pressed="false"><span class="stage-index">02</span><span><b>Plan</b><small data-stage-status="plan">Waiting</small></span></button>
           <button data-stage="build" type="button" aria-pressed="false"><span class="stage-index">03</span><span><b>Build</b><small data-stage-status="build">Waiting</small></span></button>

@@ -20,6 +20,7 @@ const assets = {
   '/cinematic.js': [join(web, 'cinematic.js'), 'text/javascript'],
   '/app.js': [join(web, 'app.js'), 'text/javascript'],
   '/scene.js': [join(web, 'scene.js'), 'text/javascript'],
+  '/fortress-world.js': [join(web, 'fortress-world.js'), 'text/javascript'],
   '/vendor/three.module.js': [join(vendor, 'three.module.js'), 'text/javascript'],
   '/vendor/three.core.js': [join(vendor, 'three.core.js'), 'text/javascript'],
   '/assets/fortress.webp': [join(web, 'assets', 'fortress.webp'), 'image/webp'],

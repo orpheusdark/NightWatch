@@ -185,10 +185,8 @@
     const arrival = $('castle-arrival');
     arrival.hidden = false;
     document.body.classList.add('arriving-castle');
-    routeTimer = setTimeout(() => {
-      showRoute('castle');
-      document.dispatchEvent(new Event('nightwatch:castle-arrival'));
-    }, 1900);
+    showRoute('castle');
+    document.dispatchEvent(new Event('nightwatch:castle-arrival'));
     finishTimer = setTimeout(cancelTransition, 3500);
   }
 
@@ -360,6 +358,7 @@
     document.dispatchEvent(new CustomEvent('nightwatch:map-state', { detail: { states } }));
     const completed = replay.events.slice(0, replay.index).filter(item => item.type === 'stage_completed' && routeForStage[item.stage]);
     if (animate && event.stage && event.type === 'stage_completed') {
+      document.dispatchEvent(new CustomEvent('nightwatch:checkpoint', { detail: { stage: event.stage } }));
       document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: event.stage } }));
       const previous = completed.at(-1);
       if (previous && previous.stage !== event.stage) document.dispatchEvent(new CustomEvent('nightwatch:dispatches', { detail: {
