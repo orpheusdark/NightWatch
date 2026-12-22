@@ -238,7 +238,7 @@ function observeDispatches() {
     }
   }
   eventsInitialized = true;
-  sendRavens(incoming);
+  if (document.body.dataset.replay !== 'true') sendRavens(incoming);
 }
 
 function renderWarTable(run, issues, critical, completeEvidence) {
@@ -316,7 +316,8 @@ function renderMemory(run) {
       row.type = 'button';
       row.addEventListener('click', () => {
         selectStage(event.stage);
-        $('fortress').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        const routes = { scout: 'watchtower', plan: 'war-table', build: 'forge', verify: 'wall', report: 'memory-tree' };
+        document.dispatchEvent(new CustomEvent('nightwatch:navigate', { detail: { route: routes[event.stage] } }));
       });
     }
     return row;
@@ -374,7 +375,7 @@ function renderHandover(run) {
 function render() {
   const { runs, shifts } = snapshot;
   if (requestedRun && runs.some(run => run.id === requestedRun)) { selectedRun = requestedRun; requestedRun = null; followWatch = false; }
-  if (followWatch) selectedRun = runs[0]?.id ?? null;
+  if (followWatch) selectedRun = runs.find(item => isTestRun(item) === (document.getElementById('patrol-target').value === 'test'))?.id ?? runs[0]?.id ?? null;
   const run = currentRun();
   selectedRun = run?.id ?? null;
   $('follow-watch').setAttribute('aria-pressed', String(followWatch));
@@ -445,7 +446,7 @@ function updatePatrolTarget() {
   $('run-live').disabled = testRealm;
   $('run-live').title = testRealm ? 'Training grounds currently support a read-only inspection' : 'Start a live Omega patrol with the configured model';
 }
-$('patrol-target').addEventListener('change', updatePatrolTarget);
+$('patrol-target').addEventListener('change', () => { updatePatrolTarget(); if (followWatch) render(); });
 updatePatrolTarget();
 
 function theme(light) {
@@ -576,13 +577,6 @@ function createAmbientAudio() {
   return { setFire };
 }
 const audio = createAmbientAudio();
-document.addEventListener('nightwatch:inspect-run', event => {
-  const run = snapshot.runs.find(item => item.id === event.detail.runId);
-  if (!run) return;
-  selectRun(run.id);
-  selectStage(run.failedStage ?? (run.status === 'completed' ? 'report' : 'scout'));
-  $('fortress').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-});
 $('follow-watch').addEventListener('click', () => {
   followWatch = !followWatch;
   render();

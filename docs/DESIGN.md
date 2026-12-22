@@ -28,3 +28,14 @@ Run `npm start` and open http://127.0.0.1:4173. The application does not need ex
 Beyond the Wall groups the actual selected SonarQube findings by source file. The Forge presents bounded diffs from isolated candidate workspaces, and the archived reconstruction is explicitly historical. The Castle Gates shows the recorded candidate, local tests, draft status, candidate quality gate and human review requirement. The Maester's Ledger aggregates available numeric Omega ATIF and Tirion receipt metrics. Unknown pricing and older receipts remain unmeasured. Operators may configure local monitoring targets in the ledger, or supply NIGHTWATCH_TOKEN_BUDGET and NIGHTWATCH_COST_BUDGET_USD as optional targets. These are monitoring limits, not provider quotas or spending controls.
 
 The Watch Bell observes new real failure, completion, recovery and critical-finding events and sounds only after the operator enables audio. The dawn lighting follows the persisted shift's elapsed active duration. The Raven's Scroll exports the local evidence snapshot in Markdown and JSON, retaining recorded events, failures, recoveries, usage receipts and test outcomes. The existing autonomous shift and archive are preserved.
+
+
+## Cinematic realm and image credits
+
+The opening, story chapters, full-screen Castle Black, Compass and individual station views preserve the same live data source. Three.js provides the map nodes and routes, active-stage work rings, signal flames, raven flights and 3D portal camera travel. Director's Cut uses only actual recorded event timestamps and checkpoint order. The replay is explicitly labelled and does not start another agent operation. The timeline selects a real record, and emergency signals link to the affected run. Training Grounds displays actual GitHub intake for the separate repository.
+
+The website uses the following independently licensed photography of an authentic Game of Thrones filming location:
+
+- Ryan Mcdonald, [Forest sunset](https://commons.wikimedia.org/wiki/File:Forest_sunset_(2456595398).jpg), Tollymore Forest Park, the location used for the show's opening Night's Watch scene according to [Discover Northern Ireland](https://discovernorthernireland.com/things-to-do/tv-and-film/game-of-thrones/). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Resized and encoded as WebP; display colour treatment via CSS.
+
+The Tollymore Forest photograph retains its stated Creative Commons license. The other fortress, banner, forge, memory tree and war-room images are original generated artwork used for the interface. The project is a fan-themed engineering demonstration and has no stated HBO affiliation.

@@ -69,9 +69,13 @@ function startScene() {
     const haloMaterial = new THREE.MeshBasicMaterial({ color: colors.waiting, transparent: true, opacity: .24, side: THREE.DoubleSide });
     const halo = new THREE.Mesh(new THREE.RingGeometry(.31, .33, 48), haloMaterial);
     halo.position.z = -.03;
-    group.add(orb, ring, halo);
+    const workMaterial = new THREE.MeshBasicMaterial({ color: colors.active, transparent: true, opacity: .5, depthWrite: false });
+    const workRing = new THREE.Mesh(new THREE.TorusGeometry(.4, .018, 6, 32, Math.PI * 1.4), workMaterial);
+    workRing.position.z = .12;
+    workRing.visible = false;
+    group.add(orb, ring, halo, workRing);
     scene.add(group);
-    return { ...point, group, orb, ring, halo, material, ringMaterial, haloMaterial, state: 'waiting' };
+    return { ...point, group, orb, ring, halo, material, ringMaterial, haloMaterial, workRing, workMaterial, state: 'waiting' };
   });
 
   const edges = nodes.slice(0, -1).map((source, index) => {
@@ -169,6 +173,19 @@ function startScene() {
     document.dispatchEvent(new CustomEvent('nightwatch:raven-in-flight', { detail: { route } }));
   }
 
+  // A spatial tunnel around the selected station accompanies camera travel.
+  // Its light inherits the actual station state for this recorded patrol.
+  const portalGroup = new THREE.Group();
+  const portalRings = Array.from({ length: 12 }, (_, index) => {
+    const material = new THREE.MeshBasicMaterial({ color: 0x9ac8e2, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.16 + index * .15, .013 + index * .001, 6, 54), material);
+    ring.position.z = .1 + index * .12;
+    portalGroup.add(ring);
+    return { ring, material, index };
+  });
+  portalGroup.visible = false;
+  scene.add(portalGroup);
+  let portalStart = 0;
   let width = 1, height = 1, desiredZoom = 1, viewCenter = new THREE.Vector2();
   const projected = new THREE.Vector3();
   const start = performance.now();
@@ -194,6 +211,21 @@ function startScene() {
         THREE.MathUtils.clamp(node.group.position.y * .3, -yLimit, yLimit));
     }
   }
+  function travel(stage) {
+    const node = nodes.find(item => item.stage === stage);
+    if (!node || motionPreference.matches) return;
+    portalGroup.position.copy(node.group.position);
+    portalGroup.visible = true;
+    portalStart = performance.now();
+    desiredZoom = 3.4;
+    viewCenter.set(node.group.position.x, node.group.position.y);
+    const color = colors[node.state] ?? colors.waiting;
+    for (const { material } of portalRings) material.color.setHex(color);
+  }
+  function endTravel() {
+    portalGroup.visible = false;
+    focus(activeStage);
+  }
   function update(states) {
     for (const node of nodes) {
       node.state = states[node.stage] || 'waiting';
@@ -201,6 +233,7 @@ function startScene() {
       node.material.color.setHex(color); node.material.emissive.setHex(color);
       node.ringMaterial.color.setHex(color); node.haloMaterial.color.setHex(color);
       node.material.emissiveIntensity = node.state === 'active' ? 1.8 : .65;
+      node.workRing.visible = node.state === 'active';
     }
     for (const edge of edges) {
       const running = edge.destination.state === 'active';
@@ -211,7 +244,16 @@ function startScene() {
     }
   }
   function animate(now) {
+    if (document.hidden || host.offsetParent === null) { requestAnimationFrame(animate); return; }
     const t = (now - start) / 1000;
+    if (portalGroup.visible) {
+      const elapsed = Math.min(1, Math.max(0, (now - portalStart) / 850));
+      for (const { ring, material, index } of portalRings) {
+        ring.rotation.z = elapsed * (1 + index * .12);
+        ring.scale.setScalar(.7 + elapsed * 2.4);
+        material.opacity = Math.sin(elapsed * Math.PI) * (.65 - index * .03);
+      }
+    }
     const eased = motionPreference.matches ? 1 : .07;
     camera.position.x += (viewCenter.x - camera.position.x) * eased;
     camera.position.y += (viewCenter.y - camera.position.y) * eased;
@@ -224,6 +266,7 @@ function startScene() {
         const pulse = node.state === 'active' ? 1 + .26 * Math.sin(t * 3.6) : 1;
         node.halo.scale.setScalar(pulse);
         node.orb.rotation.z = t * .3;
+        if (node.workRing.visible) { node.workRing.rotation.z = t * 1.7; node.workMaterial.opacity = .35 + .25 * Math.sin(t * 4); }
       }
       projected.copy(node.group.position).project(camera);
       pins.get(node.stage).style.left = `${THREE.MathUtils.clamp((projected.x * .5 + .5) * width, 18, width - 18)}px`;
@@ -266,7 +309,7 @@ function startScene() {
   focus(activeStage);
   if (motionPreference.matches) renderer.render(scene, camera);
   requestAnimationFrame(animate);
-  return { update, focus, dispatch, cancelFlights, setSignal: lit => { signalLit = lit; } };
+  return { update, focus, dispatch, cancelFlights, travel, endTravel, setSignal: lit => { signalLit = lit; } };
 }
 
 const controller = startScene();
@@ -277,3 +320,5 @@ document.getElementById('reset-map').addEventListener('click', () => { controlle
 document.addEventListener('nightwatch:signal', event => controller?.setSignal(event.detail.lit));
 document.addEventListener('nightwatch:dispatches', event => controller?.dispatch(event.detail.routes, event.detail.replay));
 document.addEventListener('nightwatch:cancel-dispatches', () => controller?.cancelFlights());
+document.addEventListener('nightwatch:portal', event => controller?.travel(event.detail.stage));
+document.addEventListener('nightwatch:portal-end', () => controller?.endTravel());

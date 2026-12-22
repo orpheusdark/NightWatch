@@ -1,0 +1,468 @@
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const routeForStage = { scout: 'watchtower', plan: 'war-table', build: 'forge', verify: 'wall', report: 'memory-tree' };
+  const stageForRoute = Object.fromEntries(Object.entries(routeForStage).map(([stage, route]) => [route, stage]));
+  const aliases = { main: 'story', operations: 'castle', fortress: 'castle', 'maester-ledger': 'ledger',
+    handover: 'raven', 'raven-scroll': 'raven', 'beyond-wall': 'watchtower', 'castle-gates': 'wall', 'watch-bell': 'alerts' };
+  const routes = {
+    watchtower: { title: 'The Watchtower', role: 'RANGER · SCOUT', description: 'Inspect repository threats and actual issue reports.', panels: ['crew', 'beyond-wall'] },
+    'war-table': { title: 'The War Table', role: 'STEWARD · OMEGA', description: 'Review the real plan, findings and remediation priorities.', panels: ['crew', 'war-table'] },
+    forge: { title: 'The Forge', role: 'SMITH · TIRION', description: 'Compare isolated candidate changes and their verification evidence.', panels: ['crew', 'forge'] },
+    wall: { title: 'The Wall', role: 'SENTINEL · SONARQUBE', description: 'Examine tests, quality gates and draft review status.', panels: ['crew', 'castle-gates'] },
+    'memory-tree': { title: 'The Frozen Memory Tree', role: 'MAESTER · CHECKPOINTS', description: 'Inspect durable checkpoints, interruptions and recovered patrols.', panels: ['crew', 'memory-tree'] },
+    ledger: { title: "The Maester's Ledger", role: 'PROVISIONS · MODEL RECEIPTS', description: 'Track recorded model usage and local monitoring limits.', panels: ['maester-ledger'] },
+    chronicles: { title: 'Patrol Timeline', role: 'CHRONICLES · REAL EVENT HISTORY', description: 'Travel through timestamped records and open the corresponding station.', panels: ['timeline-panel', 'chronicles'] },
+    director: { title: "Director's Cut", role: 'RECORDED CINEMATIC REPLAY', description: 'Replay a real recorded patrol. Playback is compressed and does not start new agents.', panels: ['timeline-panel'] },
+    raven: { title: "The Raven's Scroll", role: 'DISPATCHES · EVIDENCE EXPORT', description: 'Read the recorded handover and export the Watch evidence.', panels: ['raven-scroll', 'handover'] },
+    alerts: { title: 'The Watch Bell', role: 'SENTINEL · RECORDED ALERTS', description: 'Select an actual critical finding, interrupted watch or completed patrol.', panels: ['watch-bell'] },
+    training: { title: 'Training Grounds', role: 'RANGER SUPPLY LEDGER · GITHUB', description: 'Inspect the separate maintenance repository and independently reported issues.', panels: ['training-panel'] }
+  };
+
+  let data = { runs: [] }, selectedRun = null, currentRoute = null, timelineRunId = null, timelineIndex = 0;
+  let replay = null, routeTimer = null, overlayTimer = null, finishTimer = null, timelineSignature = '', emergencyRun = null;
+  const make = (tag, text, className) => {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  };
+  const when = value => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'Time unavailable';
+  const stageTitle = stage => stations[stage]?.title ?? 'The Watch';
+  const eventLabels = { run_started: 'Watch began', stage_completed: 'Checkpoint saved', run_failed: 'Watch interrupted',
+    run_resumed: 'Watch resumed', run_completed: 'Watch completed', run_paused: 'Watch paused',
+    run_recovered: 'Watch recovered', recovery_attempted: 'Recovery attempted' };
+
+  function resolveRoute(value) {
+    const route = aliases[value] ?? value;
+    return route === 'story' || route === 'castle' || routes[route] ? route : 'story';
+  }
+
+  function hashRoute() { return resolveRoute(location.hash.slice(1) || 'story'); }
+
+  function movePanels(route) {
+    const pool = $('workspace-pool'), content = $('service-content');
+    for (const item of [...content.children]) pool.append(item);
+    for (const id of routes[route]?.panels ?? []) {
+      const panel = $(id);
+      if (panel) content.append(panel);
+    }
+  }
+
+  function closeCompass() {
+    $('compass-menu').hidden = true;
+    $('compass-toggle').setAttribute('aria-expanded', 'false');
+  }
+
+  function showRoute(route, scroll = true) {
+    currentRoute = route;
+    $('story-view').hidden = route !== 'story';
+    $('castle-view').hidden = route !== 'story' && route !== 'castle';
+    $('service-view').hidden = !routes[route];
+    closeCompass();
+    movePanels(route);
+    document.body.dataset.route = route;
+    if (routes[route]) {
+      const info = routes[route];
+      $('service-title').textContent = info.title;
+      $('service-role').textContent = info.role;
+      $('service-subtitle').textContent = info.description;
+      const stage = stageForRoute[route];
+      if (stage && !replay) selectStage(stage, false);
+    }
+    for (const link of document.querySelectorAll('[data-route]')) {
+      if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    if (scroll) { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
+    if (routes[route]) {
+      $('service-title').setAttribute('tabindex', '-1');
+      $('service-title').focus({ preventScroll: true });
+    }
+  }
+
+  function cancelTransition() {
+    clearTimeout(routeTimer); clearTimeout(overlayTimer); clearTimeout(finishTimer);
+    $('portal-transition').hidden = true;
+    document.body.classList.remove('entering-station');
+    document.dispatchEvent(new Event('nightwatch:portal-end'));
+  }
+
+  function navigate(value, options = {}) {
+    const route = resolveRoute(value);
+    if (replay && route !== 'castle') stopReplay();
+    cancelTransition();
+    if (location.hash !== '#' + route && options.history !== false) history.pushState(null, '', '#' + route);
+    const stage = stageForRoute[route];
+    const travel = options.portal && stage && !reduced() && !$('castle-view').hidden;
+    if (!travel) { showRoute(route); return; }
+    document.body.classList.add('entering-station');
+    $('portal-label').textContent = routes[route].title;
+    document.dispatchEvent(new CustomEvent('nightwatch:portal', { detail: { stage } }));
+    routeTimer = setTimeout(() => { $('portal-transition').hidden = false; }, 260);
+    overlayTimer = setTimeout(() => {
+      showRoute(route);
+      finishTimer = setTimeout(cancelTransition, 280);
+    }, 900);
+  }
+
+  function followHash() {
+    if (location.hash === '#chapter-north') {
+      if (currentRoute !== 'story') showRoute('story', false);
+      $('chapter-north').scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth' });
+      return;
+    }
+    const route = hashRoute();
+    if (replay && route !== 'castle') stopReplay();
+    cancelTransition();
+    showRoute(route);
+  }
+
+  function displayPreview(pin) {
+    const stage = pin.dataset.stage;
+    const record = replay?.record ?? selectedRun;
+    const current = replay ? replayStates() : statesFor(record);
+    const events = replay ? replay.events.slice(0, replay.index + 1) : record?.events ?? [];
+    const saved = events.findLast(event => event.type === 'stage_completed' && event.stage === stage);
+    const evidence = saved || current[stage] === 'active' ? record?.stages?.[stage] : null;
+    const preview = $('station-preview');
+    const label = make('strong', stageTitle(stage));
+    const status = make('span', statusLabel(current[stage] ?? 'waiting'), 'preview-state');
+    const detail = evidence?.candidate?.message ?? evidence?.reason ?? evidence?.text ??
+      (stage === 'scout' && Number.isFinite(record?.openIssues) ? record.openIssues + ' open findings recorded' :
+        stage === 'verify' && record?.verification ? 'Tests: ' + record.verification.tests : 'Awaiting recorded evidence');
+    preview.replaceChildren(label, status, make('p', String(detail).slice(0, 190)), make('small', saved ? when(saved.at) : 'No saved checkpoint at this point'));
+    preview.hidden = false;
+  }
+
+  function bindNavigation() {
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[data-route]');
+      if (link) { event.preventDefault(); navigate(link.dataset.route, { portal: Boolean(stageForRoute[link.dataset.route]) }); return; }
+      const anchor = event.target.closest('a[href^="#"]');
+      if (!anchor || anchor.getAttribute('aria-disabled') === 'true') return;
+      const value = anchor.getAttribute('href').slice(1);
+      if (aliases[value] || routes[value] || ['story', 'castle'].includes(value)) {
+        event.preventDefault();
+        navigate(value, { portal: Boolean(stageForRoute[resolveRoute(value)]) });
+      }
+    });
+    for (const pin of document.querySelectorAll('.map-pin, .stage-rail [data-stage]')) {
+      pin.addEventListener('click', () => navigate(routeForStage[pin.dataset.stage], { portal: true }));
+      pin.addEventListener('mouseenter', () => displayPreview(pin));
+      pin.addEventListener('focus', () => displayPreview(pin));
+      pin.addEventListener('mouseleave', () => { $('station-preview').hidden = true; });
+      pin.addEventListener('blur', () => { $('station-preview').hidden = true; });
+    }
+    addEventListener('popstate', followHash);
+    addEventListener('hashchange', followHash);
+    $('compass-toggle').addEventListener('click', () => {
+      const open = $('compass-menu').hidden;
+      $('compass-menu').hidden = !open;
+      $('compass-toggle').setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.compass-wrap')) closeCompass();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!$('compass-menu').hidden) { closeCompass(); $('compass-toggle').focus(); }
+      else if (replay) stopReplay();
+      else if (currentRoute !== 'castle') navigate('castle');
+    });
+    document.addEventListener('nightwatch:navigate', event => navigate(event.detail.route, { portal: Boolean(event.detail.portal) }));
+  }
+
+  function bindOpening() {
+    const seal = $('opening-seal');
+    let visited = false;
+    try { visited = sessionStorage.getItem('nightwatch-opening') === '1'; sessionStorage.setItem('nightwatch-opening', '1'); } catch { /* session unavailable */ }
+    const hide = () => { seal.hidden = true; };
+    $('skip-opening').addEventListener('click', hide);
+    if (visited || reduced() || hashRoute() !== 'story') { hide(); return; }
+    document.addEventListener('nightwatch:evidence', () => setTimeout(hide, 400), { once: true });
+    setTimeout(hide, 2200);
+  }
+
+  function timelineRecord() { return data.runs.find(run => run.id === timelineRunId) ?? selectedRun ?? data.runs[0]; }
+
+  function describeEvent(event) {
+    return [eventLabels[event.type] ?? event.type, event.stage ? stageTitle(event.stage) : '', when(event.at)].filter(Boolean).join(' · ');
+  }
+
+  function renderTimelineSelection(record) {
+    const event = record?.events?.[timelineIndex];
+    $('timeline-selected').replaceChildren();
+    if (!event) {
+      $('timeline-selected').append(make('p', 'No recorded events for this patrol.', 'muted'));
+      $('timeline-open').disabled = true;
+      return;
+    }
+    const detail = record.stages?.[event.stage];
+    $('timeline-selected').append(make('p', eventLabels[event.type] ?? event.type, 'eyebrow'),
+      make('h3', event.stage ? stageTitle(event.stage) : eventLabels[event.type] ?? 'Recorded event'),
+      make('p', when(event.at), 'muted'));
+    if (event.type === 'stage_completed' && detail) {
+      if (detail.revision) $('timeline-selected').append(make('p', 'Revision ' + detail.revision));
+      if (detail.traceId) $('timeline-selected').append(make('p', 'Model trace ' + detail.traceId, 'muted'));
+      if (detail.status) $('timeline-selected').append(make('p', 'Build ' + detail.status));
+      if (detail.reason ?? detail.text) $('timeline-selected').append(make('p', String(detail.reason ?? detail.text).slice(0, 600)));
+    }
+    $('timeline-open').disabled = !event.stage;
+    for (const [index, button] of [...$('timeline-list').children].entries()) button.setAttribute('aria-pressed', String(index === timelineIndex));
+  }
+
+  function renderTimeline() {
+    const record = timelineRecord();
+    if (!record) return;
+    timelineRunId = record.id;
+    const signature = JSON.stringify([data.runs.map(item => [item.id, item.status]), record.id, record.events]);
+    if (timelineSignature === signature) return;
+    timelineSignature = signature;
+    const options = data.runs.map(item => {
+      const option = make('option', item.id + ' · ' + item.status);
+      option.value = item.id;
+      return option;
+    });
+    $('timeline-run').replaceChildren(...options);
+    $('timeline-run').value = record.id;
+    const events = record.events ?? [];
+    timelineIndex = Math.min(timelineIndex, Math.max(0, events.length - 1));
+    $('timeline-list').replaceChildren(...events.map((event, index) => {
+      const button = make('button', '', 'timeline-event');
+      button.type = 'button';
+      button.append(make('strong', event.stage ? stageTitle(event.stage) : eventLabels[event.type] ?? event.type),
+        make('small', when(event.at)));
+      button.addEventListener('click', () => { timelineIndex = index; renderTimelineSelection(record); });
+      return button;
+    }));
+    $('director-play').disabled = events.length === 0;
+    renderTimelineSelection(record);
+  }
+
+  function replayStates() {
+    const state = Object.fromEntries(Object.keys(routeForStage).map(stage => [stage, 'waiting']));
+    const events = replay.events.slice(0, replay.index + 1);
+    for (const event of events) {
+      if (event.type !== 'stage_completed' || !routeForStage[event.stage]) continue;
+      state[event.stage] = event.stage === 'build' && replay.record.stages?.build?.status === 'skipped' ? 'skipped' : 'completed';
+    }
+    const event = events.at(-1);
+    if (event?.type === 'run_failed' && replay.record.failedStage && replay.record.status === 'failed') state[replay.record.failedStage] = 'failed';
+    return state;
+  }
+
+  function applyReplay({ animate = false } = {}) {
+    if (!replay) return;
+    const event = replay.events[replay.index];
+    const states = replayStates();
+    document.body.dataset.replay = 'true';
+    $('director-dock').hidden = false;
+    $('director-record').textContent = replay.record.id;
+    $('director-caption').textContent = describeEvent(event);
+    $('director-position').textContent = (replay.index + 1) + ' of ' + replay.events.length + ' recorded events';
+    $('director-seek').max = String(replay.events.length - 1);
+    $('director-seek').value = String(replay.index);
+    $('director-prev').disabled = replay.index === 0;
+    $('director-next').disabled = replay.index === replay.events.length - 1;
+    $('director-playpause').textContent = replay.playing ? 'Pause' : replay.index === replay.events.length - 1 ? 'Replay again' : 'Resume';
+    document.querySelectorAll('[data-stage]').forEach(button => {
+      button.dataset.state = states[button.dataset.stage] ?? 'waiting';
+      button.setAttribute('aria-pressed', String(button.dataset.stage === event.stage));
+    });
+    document.querySelectorAll('[data-stage-status]').forEach(label => { label.textContent = statusLabel(states[label.dataset.stageStatus]); });
+    document.dispatchEvent(new CustomEvent('nightwatch:map-state', { detail: { states } }));
+    const completed = replay.events.slice(0, replay.index).filter(item => item.type === 'stage_completed' && routeForStage[item.stage]);
+    if (animate && event.stage && event.type === 'stage_completed') {
+      document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: event.stage } }));
+      const previous = completed.at(-1);
+      if (previous && previous.stage !== event.stage) document.dispatchEvent(new CustomEvent('nightwatch:dispatches', { detail: {
+        routes: [{ from: previous.stage, to: event.stage, at: event.at, runId: replay.record.id }], replay: true
+      } }));
+    }
+    $('replay-ravens').disabled = true;
+    const scoutSaved = states.scout === 'completed';
+    const lit = scoutSaved && (replay.record.issues ?? []).some(isCritical);
+    $('signal-status').textContent = lit ? 'Replay · Critical signal recorded' : scoutSaved ? 'Replay · Scout evidence recorded' : 'Replay · Awaiting scout checkpoint';
+    document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit } }));
+  }
+
+  function scheduleReplay() {
+    clearTimeout(replay?.timer);
+    if (!replay || !replay.playing) return;
+    if (replay.index >= replay.events.length - 1) { replay.playing = false; applyReplay(); return; }
+    replay.timer = setTimeout(() => {
+      if (!replay) return;
+      replay.index++;
+      applyReplay({ animate: !reduced() });
+      scheduleReplay();
+    }, 1800);
+  }
+
+  function startReplay() {
+    const record = timelineRecord();
+    if (!record?.events?.length) return;
+    stopReplay();
+    selectRun(record.id);
+    replay = { record, events: record.events.slice(), index: 0, playing: true, timer: null };
+    navigate('castle');
+    document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
+    document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: null } }));
+    applyReplay();
+    scheduleReplay();
+  }
+
+  function stepReplay(index) {
+    if (!replay) return;
+    clearTimeout(replay.timer);
+    replay.playing = false;
+    const next = Math.max(0, Math.min(replay.events.length - 1, index));
+    const animate = next === replay.index + 1 && !reduced();
+    replay.index = next;
+    document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
+    applyReplay({ animate });
+  }
+
+  function stopReplay() {
+    if (!replay) return;
+    clearTimeout(replay.timer);
+    replay = null;
+    delete document.body.dataset.replay;
+    $('director-dock').hidden = true;
+    document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
+    if (selectedRun) {
+      const actualStage = order.find(stage => !selectedRun.completed?.includes(stage)) ?? 'report';
+      selectStage(actualStage, false);
+      operationsSignature = '';
+      renderOperations(selectedRun);
+      $('replay-ravens').disabled = !dispatchRoutes(selectedRun).length;
+      $('dispatch-status').textContent = 'Returned to selected patrol · ' + selectedRun.id;
+      document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit: (selectedRun.issues ?? []).some(isCritical) } }));
+    }
+  }
+
+  function bindTimeline() {
+    $('timeline-run').addEventListener('change', event => {
+      timelineRunId = event.target.value; timelineIndex = 0; timelineSignature = ''; renderTimeline();
+    });
+    $('timeline-open').addEventListener('click', () => {
+      const record = timelineRecord(), event = record?.events?.[timelineIndex];
+      if (!event?.stage) return;
+      selectRun(record.id); navigate(routeForStage[event.stage]);
+    });
+    $('director-play').addEventListener('click', startReplay);
+    $('director-prev').addEventListener('click', () => stepReplay((replay?.index ?? 0) - 1));
+    $('director-next').addEventListener('click', () => stepReplay((replay?.index ?? 0) + 1));
+    $('director-seek').addEventListener('input', event => stepReplay(Number(event.target.value)));
+    $('director-stop').addEventListener('click', stopReplay);
+    $('director-playpause').addEventListener('click', () => {
+      if (!replay) return;
+      if (replay.index === replay.events.length - 1) replay.index = 0;
+      replay.playing = !replay.playing;
+      applyReplay(); scheduleReplay();
+    });
+  }
+
+  function isCritical(issue) {
+    return ['BLOCKER', 'CRITICAL'].includes(String(issue.severity).toUpperCase()) ||
+      (issue.impacts ?? []).some(impact => impact.softwareQuality === 'SECURITY' && ['HIGH', 'BLOCKER'].includes(impact.severity));
+  }
+
+  function renderEmergency() {
+    const latest = new Map();
+    for (const item of data.runs) {
+      const repository = item.repository ?? 'orpheusdark/NightWatch';
+      if (!latest.has(repository) && Number.isFinite(item.openIssues)) latest.set(repository, item);
+    }
+    emergencyRun = [...latest.values()].find(item => item.issues?.some(isCritical)) ?? null;
+    const count = [...latest.values()].reduce((sum, item) => sum + (item.issues ?? []).filter(isCritical).length, 0);
+    $('emergency-count').textContent = String(count);
+    $('emergency-button').dataset.alert = String(count > 0);
+    $('emergency-button').title = count ? count + ' recorded critical findings · inspect affected patrol' : 'No critical findings in latest recorded surveys · alert history';
+  }
+
+  function openEmergency() {
+    if (!emergencyRun) { navigate('alerts'); return; }
+    selectRun(emergencyRun.id);
+    const issue = emergencyRun.issues.find(isCritical);
+    navigate('watchtower');
+    document.dispatchEvent(new CustomEvent('nightwatch:threat-focus', { detail: { issue } }));
+  }
+
+  function renderTraining() {
+    const record = data.runs.find(item => item.repository === 'orpheusdark/Test_repo_nightwatch');
+    $('training-latest').disabled = !record;
+    $('training-summary').textContent = record ?
+      'Latest inspection · ' + record.status + ' · SonarQube ' + (record.mainGate ?? 'unknown') :
+      'Awaiting a recorded repository inspection';
+    const list = $('training-findings');
+    list.replaceChildren();
+    const github = record?.githubIssues;
+    if (!github) list.append(make('p', 'No recorded GitHub issue survey yet.', 'operation-empty'));
+    else {
+      list.append(make('p', github.status === 'observed' ? (github.total ?? github.issues.length) + ' open GitHub reports observed · ' + when(record.startedAt) : github.reason ?? 'GitHub evidence unavailable', 'muted'));
+      for (const issue of github.issues ?? []) {
+        const item = make('article', '', 'issue-card');
+        const link = make('a', '#' + issue.number + ' · ' + issue.title, 'operation-link');
+        if (issue.url?.startsWith('https://github.com/orpheusdark/Test_repo_nightwatch/issues/')) {
+          link.href = issue.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        }
+        item.append(link, make('small', 'Reported by ' + (issue.author ?? 'unknown')), make('p', issue.body ?? ''));
+        list.append(item);
+      }
+    }
+  }
+
+  function bindRuntime() {
+    document.addEventListener('nightwatch:evidence', event => {
+      data = event.detail.data;
+      selectedRun = event.detail.run;
+      $('castle-record').textContent = selectedRun ? (selectedRun.repository ?? 'orpheusdark/NightWatch') + ' · ' + selectedRun.status : 'Awaiting a patrol record';
+      renderTimeline();
+      renderEmergency();
+      renderTraining();
+      if (replay) applyReplay();
+    });
+    document.addEventListener('nightwatch:inspect-run', event => {
+      const record = data.runs.find(item => item.id === event.detail.runId);
+      if (!record) return;
+      selectRun(record.id);
+      const route = event.detail.kind === 'critical' ? 'watchtower' : record.failedStage ? routeForStage[record.failedStage] : 'memory-tree';
+      navigate(route);
+    });
+    $('emergency-button').addEventListener('click', openEmergency);
+    $('training-inspect').addEventListener('click', () => {
+      $('patrol-target').value = 'test';
+      $('patrol-target').dispatchEvent(new Event('change'));
+      $('run-inspection').click();
+      $('training-summary').textContent = 'Requesting the repository inspection…';
+    });
+    $('training-latest').addEventListener('click', () => {
+      const record = data.runs.find(item => item.repository === 'orpheusdark/Test_repo_nightwatch');
+      if (record) { selectRun(record.id); navigate('watchtower'); }
+    });
+  }
+
+  document.body.classList.add('cinematic-ready');
+  if (!reduced() && 'IntersectionObserver' in window) {
+    const reveal = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        entry.target.classList.add('chapter-visible');
+        reveal.unobserve(entry.target);
+      }
+    }, { threshold: .18 });
+    document.querySelectorAll('.story-chapter').forEach(chapter => reveal.observe(chapter));
+  } else document.querySelectorAll('.story-chapter').forEach(chapter => chapter.classList.add('chapter-visible'));
+  $('command-toggle').addEventListener('click', () => {
+    const expanded = $('patrol-controls').hidden;
+    $('patrol-controls').hidden = !expanded;
+    $('command-toggle').setAttribute('aria-expanded', String(expanded));
+  });
+  bindNavigation();
+  bindOpening();
+  bindTimeline();
+  bindRuntime();
+  showRoute(hashRoute(), false);
+})();

@@ -288,7 +288,7 @@
       const row = node('button', '', 'bell-row');
       row.type = 'button'; row.dataset.kind = record.kind;
       row.append(node('span', record.title, 'bell-title'), node('small', record.detail), node('small', when(record.at)));
-      row.addEventListener('click', () => document.dispatchEvent(new CustomEvent('nightwatch:inspect-run', { detail: { runId: record.runId } })));
+      row.addEventListener('click', () => document.dispatchEvent(new CustomEvent('nightwatch:inspect-run', { detail: { runId: record.runId, kind: record.kind } })));
       return row;
     }));
     if (!records.length) byId('bell-list').append(empty('No recorded alerts yet.'));
@@ -341,5 +341,11 @@
       renderLedger();
     });
   }
+  document.addEventListener('nightwatch:threat-focus', event => {
+    if (!event.detail.issue) return;
+    archivedThreat = false;
+    selectedFile = sourceFile(event.detail.issue);
+    renderThreats();
+  });
   document.addEventListener('nightwatch:evidence', event => render(event.detail));
 })();
