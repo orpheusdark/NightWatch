@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 322" role="img" aria-labelledby="title">
+<title id="title">NightWatch — Autonomous repository maintenance</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#06121f"/><stop offset="1" stop-color="#40627a"/></linearGradient>
+<pattern id="stars" width="311" height="161" patternUnits="userSpaceOnUse" fill="#c3dfed">
+<circle cx="35" cy="44" r="1"/><circle cx="97" cy="80" r=".8"/><circle cx="232" cy="40" r="1.4"/><circle cx="184" cy="143" r="1"/><circle cx="289" cy="104" r=".7"/></pattern>
+<g id="keep" fill="#091722"><path d="M0 300V146h13v13h12v-13h15v13h12v-13h13v154Z"/><path d="M9 147V100L32 35l24 65v47Z"/><path d="M32 45V8L-5 17l37 11"/><path fill="#ecc181" d="M29 109h5v18h-5zm0 83h5v14h-5z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v322H0z"/><path fill="url(#stars)" d="M0 0h1200v322H0z"/>
+<path fill="#537285" d="M0 146l100 62 84-89 117 111 53-26 113 79h290l135-92 49 25 92-97 65 62 102-77v218H0Z"/>
+<path fill="#a5c3ce" d="M126 181l58-62 66 63-57-34-7 17-10-19zm855-7 52-55 65 62-62-36-13 15 1-13z"/>
+<use href="#keep" x="42" y="46"/><use href="#keep" x="1096" y="24"/><use href="#keep" transform="translate(1010 138) scale(.55)"/>
+<path fill="#091722" d="M0 209q197 39 330 75l409 12q298-31 461-94v120H0z"/>
+<g fill="none" stroke="#d2ae74"><path d="M14 14h1172v294H14z" opacity=".7"/><path d="M32 22h1136l10 10v258l-10 10H32l-10-10V32zM382 205h203l15-7 15 7h203m-233 0 15 7 15-7"/></g>
+<g text-anchor="middle" font-family="Georgia,serif"><text x="600" y="77" font-size="17" letter-spacing="7" fill="#ebc58a">THE NIGHT SHIFT</text>
+<text x="600" y="174" font-size="99" fill="#fff4dc">NightWatch</text>
+<text x="600" y="251" fill="#e1edf3" font-size="21" letter-spacing="3">Autonomous repository maintenance</text></g></svg>
