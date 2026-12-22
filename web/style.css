@@ -953,7 +953,7 @@ body[data-route=castle]:has(#fortress-scene.indoors) .wall-weather{visibility:hi
 
 body[data-route=castle]:has(#fortress-scene.inside-shot) .wall-weather{visibility:hidden}
 
-#territories button::before{content:'♜';line-height:1;font:32px/1 Georgia,serif;color:#e2c18b}
+#territories button::before{content:'♜';font:32px/1 Georgia,serif;color:#e2c18b}
 #territories button[data-condition=siege]::before{color:#ff8964}
 #territories button[data-condition=holding]::before{color:#98ddbe}
 #territories button span:first-child{font-size:10px;letter-spacing:.15em}
