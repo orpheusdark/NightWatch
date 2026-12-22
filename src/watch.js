@@ -1,3 +1,4 @@
+import { PRIMARY_REPOSITORY, TEST_REPOSITORY } from './github-issues.js';
 import { appendFile, mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -55,7 +56,7 @@ export async function runWatch({ id, runRoot, target, durationMs, intervalMs, pu
   const event = (type, details = {}) => appendFile(logPath, JSON.stringify({ at: new Date().toISOString(), type, shiftId: id, ...details }) + '\n', { mode: 0o600 });
   try {
     const previous = await load(statePath);
-    const state = previous ?? { id, target, durationMs, intervalMs, publishDrafts, startedAt: new Date().toISOString(), activeMs: 0, cycles: [], attemptedIssues: [], pendingCycle: null, status: 'running', nextCycleAt: 0 };
+    const state = previous ?? { id, target, repository: process.env.NIGHTWATCH_GITHUB_REPO===TEST_REPOSITORY?TEST_REPOSITORY:PRIMARY_REPOSITORY, durationMs, intervalMs, publishDrafts, startedAt: new Date().toISOString(), activeMs: 0, cycles: [], attemptedIssues: [], pendingCycle: null, status: 'running', nextCycleAt: 0 };
     if (state.target !== target || state.durationMs !== durationMs || state.intervalMs !== intervalMs || Boolean(state.publishDrafts) !== publishDrafts) throw new Error('Shift settings differ from the persisted run');
     if (state.status === 'completed') return state;
     state.status = 'running';

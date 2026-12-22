@@ -19,6 +19,10 @@ const assets = {
   '/watch-evidence.js': [join(web, 'watch-evidence.js'), 'text/javascript'],
   '/cinematic.js': [join(web, 'cinematic.js'), 'text/javascript'],
   '/app.js': [join(web, 'app.js'), 'text/javascript'],
+  '/terrain.js': [join(web, 'terrain.js'), 'text/javascript'],
+  '/ranger.js': [join(web, 'ranger.js'), 'text/javascript'],
+  '/exploration.js': [join(web, 'exploration.js'), 'text/javascript'],
+  '/dispatch.js': [join(web, 'dispatch.js'), 'text/javascript'],
   '/scene.js': [join(web, 'scene.js'), 'text/javascript'],
   '/fortress-world.js': [join(web, 'fortress-world.js'), 'text/javascript'],
   '/vendor/three.module.js': [join(vendor, 'three.module.js'), 'text/javascript'],
@@ -67,12 +71,13 @@ function summarizeRun(state) {
   const stages = {
     scout: scout ? { revision: scout.revision, candidate: scout.candidate, reason: scout.issues?.reason ?? scout.observation } : null,
     plan: advisory(results.plan),
-    build: build ? { status: build.status, files: build.files ?? [], diff: build.diff ?? null, diffHash: build.diffHash ?? null, diffTruncated: Boolean(build.diffTruncated), usage: build.usage ?? null, reason: build.reason, issueKey: build.issueKey } : null,
+    build: build ? { model: build.model ?? build.usage?.model, status: build.status, files: build.files ?? [], diff: build.diff ?? null, diffHash: build.diffHash ?? null, diffTruncated: Boolean(build.diffTruncated), usage: build.usage ?? null, reason: build.reason, issueKey: build.issueKey } : null,
     verify: verify ? { reason: verify.reason, eligibleForPR: verify.eligibleForPR } : null,
     report: advisory(results.report)
   };
   return {
     id: state.id, repository: state.repository ?? PRIMARY_REPOSITORY, githubIssues: verify?.githubIssues ?? scout?.githubIssues ?? null, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
+    activity: state.status==='running' && Date.now()-Date.parse(state.activity?.at)<30000 ? state.activity : null,
     publishDrafts: Boolean(state.publishDrafts), completed: state.completed, failedStage: state.failedStage, failureReason: state.failureReason ?? null, stages,
     verification: verify ? { tests: verify.tests, sonarQualityGate: verify.sonarQualityGate, testEvidence: verify.testEvidence ?? null, diffHash: verify.diffHash ?? null, eligibleForPR: verify.eligibleForPR ?? false, reason: verify.reason ?? null } : null,
     mainGate: scout?.gate?.qualityGate ?? (state.mode === 'omega-inspection' ? verify?.sonarQualityGate : null),
@@ -140,7 +145,7 @@ async function snapshot() {
     if (!state || !Array.isArray(state.cycles)) continue;
     const log = await readFile(join(root, 'shifts', id, 'night-shift.jsonl'), 'utf8').catch(() => '');
     const integrity = inspectShiftIntegrity(log, state);
-    shifts.push({ id, integrity, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
+    shifts.push({ id, repository: state.repository ?? PRIMARY_REPOSITORY, integrity, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
   }
   const byStart = (a, b) => String(b.startedAt).localeCompare(String(a.startedAt));
   const generatedAt = new Date().toISOString();

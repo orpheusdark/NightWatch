@@ -60,10 +60,10 @@ function statusLabel(status) {
 }
 function isTestRun(run) { return run?.repository === 'orpheusdark/Test_repo_nightwatch'; }
 function sonarProject(run) { return isTestRun(run) ? 'orpheusdark_Test_repo_nightwatch' : 'orpheusdark_NightWatch'; }
-function currentRun() { return snapshot.runs.find(run => run.id === selectedRun) ?? snapshot.runs[0] ?? null; }
+function currentRun() { return snapshot.runs.find(run => run.id === selectedRun) ?? null; }
 
 function statesFor(run) {
-  const next = order.find(stage => !run?.completed?.includes(stage));
+  const next = run?.activity?.stage;
   return Object.fromEntries(order.map(stage => {
     if (run?.failedStage === stage) return [stage, 'failed'];
     if (run?.completed?.includes(stage)) return [stage, stage === 'build' && run.stages?.build?.status === 'skipped' ? 'skipped' : 'completed'];
@@ -375,13 +375,14 @@ function renderHandover(run) {
 function render() {
   const { runs, shifts } = snapshot;
   if (requestedRun && runs.some(run => run.id === requestedRun)) { selectedRun = requestedRun; requestedRun = null; followWatch = false; }
-  if (followWatch) selectedRun = runs.find(item => isTestRun(item) === (document.getElementById('patrol-target').value === 'test'))?.id ?? runs[0]?.id ?? null;
+  if (followWatch) selectedRun = runs.find(item => isTestRun(item) === (document.getElementById('patrol-target').value === 'test'))?.id ?? null;
   const run = currentRun();
   selectedRun = run?.id ?? null;
   $('follow-watch').setAttribute('aria-pressed', String(followWatch));
   $('follow-watch').textContent = followWatch ? 'Following latest' : 'Follow latest';
-  const measured = runs.find(item => isTestRun(item) === isTestRun(run) && item.mainGate && item.mainGate !== 'unknown');
-  const project = sonarProject(run);
+  const target=run??{repository:$('patrol-target').value==='test'?'orpheusdark/Test_repo_nightwatch':'orpheusdark/NightWatch'};
+  const measured = runs.find(item => isTestRun(item) === isTestRun(target) && item.mainGate && item.mainGate !== 'unknown');
+  const project = sonarProject(target);
   $('gate-link-main').href = 'https://sonarcloud.io/project/overview?id=' + project;
   $('sonar-issues-link').href = 'https://sonarcloud.io/project/issues?id=' + project;
   const gate = measured?.mainGate;
@@ -389,7 +390,8 @@ function render() {
   $('gate').className = `gate ${gate === 'OK' ? 'ok' : gate === 'ERROR' ? 'error' : ''}`;
   $('gate-detail').textContent = `SonarQube · ${gateFact(gate)}`;
   $('open-issues').textContent = measured?.openIssues ?? '—';
-  const shift = shifts.find(item => item.status === 'running') ?? shifts[0];
+  const relevantShifts=shifts.filter(s=>isTestRun(s)===isTestRun(target));
+  const shift = relevantShifts.find(item => item.status === 'running') ?? relevantShifts[0];
   const observedMs = shift?.integrity?.creditedActiveMs ?? shift?.activeMs;
   $('shift-time').textContent = duration(observedMs);
   $('shift-status').textContent = shift?.integrity?.status === 'interrupted' ? 'Continuity gap · evidence incomplete' : shift ? `${shift.status} · ${duration(shift.durationMs)} watch` : 'No watch recorded';
@@ -413,7 +415,7 @@ async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const response = await fetch('/api/runs');
+    const response = await fetch('/api/runs',{signal:AbortSignal.timeout(9000)});
     if (!response.ok) throw new Error('Runtime unavailable');
     snapshot = await response.json();
     $('connection').textContent = 'The Watch is connected';
@@ -421,6 +423,8 @@ async function refresh() {
     render();
     observeDispatches();
   } catch {
+    for(const item of snapshot.runs)item.activity=null;
+    render();
     $('connection').textContent = 'The Watch is disconnected';
     $('runtime-dot').classList.remove('connected');
   } finally { refreshing = false; }
@@ -446,7 +450,11 @@ function updatePatrolTarget() {
   $('run-live').disabled = testRealm;
   $('run-live').title = testRealm ? 'Training grounds currently support a read-only inspection' : 'Start a live Omega patrol with the configured model';
 }
-$('patrol-target').addEventListener('change', () => { updatePatrolTarget(); if (followWatch) render(); });
+$('patrol-target').addEventListener('change', () => {
+  updatePatrolTarget();
+  followWatch=true;
+  render();
+});
 updatePatrolTarget();
 
 function theme(light) {
@@ -475,6 +483,35 @@ $('replay-ravens').addEventListener('click', () => {
 function createAmbientAudio() {
   let context, master, fire, enabled = false, lit = false;
   const toggle = $('audio-toggle');
+  let windLevel,bird,anvil,lastStrike=0;
+  function source(x,y,z){
+    const pan=context.createPanner();
+    pan.refDistance=4;
+    pan.positionX.value=x;pan.positionY.value=y;pan.positionZ.value=z;
+    pan.connect(master);
+    return pan;
+  }
+  function hammer(){
+    const t=context.currentTime;
+    if(t-lastStrike<.78)return;
+    lastStrike=t;
+    const tone=context.createOscillator(),gain=context.createGain();
+    tone.type='triangle';tone.frequency.value=875;
+    gain.gain.setValueAtTime(.21,t);gain.gain.exponentialRampToValueAtTime(.001,t+.24);
+    tone.connect(gain).connect(anvil);tone.start(t);tone.stop(t+.25);
+  }
+  document.addEventListener('watch:sound',({detail:d})=>{
+    if(!enabled||!bird)return;
+    const listener=context.listener;
+    for(const axis of ['X','Y','Z']){
+      const key=axis.toLowerCase();
+      listener['position'+axis].value=d.position[key];
+      listener['forward'+axis].value=d.forward[key];
+      if(d.raven)bird['position'+axis].value=d.raven[key];
+    }
+    windLevel.gain.setTargetAtTime(d.indoor?.13:1,context.currentTime,.16);
+    if(d.striking)hammer();
+  });
   function noiseBuffer() {
     const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const samples = buffer.getChannelData(0);
@@ -495,7 +532,9 @@ function createAmbientAudio() {
     wind.loop = true;
     const lowpass = context.createBiquadFilter();
     lowpass.type = 'lowpass'; lowpass.frequency.value = 450;
-    wind.connect(lowpass).connect(master);
+    windLevel=context.createGain();
+    bird=source(-11,3,1);anvil=source(16.5,1,3.2);
+    wind.connect(lowpass).connect(windLevel).connect(master);
     wind.start();
     const gust = context.createOscillator();
     gust.frequency.value = 1 / 18;
@@ -511,7 +550,7 @@ function createAmbientAudio() {
     }
     crackle.buffer = crackleBuffer; crackle.loop = true;
     fire = context.createGain(); fire.gain.value = 0;
-    crackle.connect(fire).connect(master); crackle.start();
+    crackle.connect(fire).connect(source(15,21,-23)); fire.connect(source(-19,11,-12)); crackle.start();
   }
   function setFire(next) {
     lit = next;
@@ -530,7 +569,7 @@ function createAmbientAudio() {
     volume.gain.setValueAtTime(.001, t);
     volume.gain.linearRampToValueAtTime(.10, t + .035);
     volume.gain.exponentialRampToValueAtTime(.001, t + .3);
-    oscillator.connect(tone).connect(volume).connect(master);
+    oscillator.connect(tone).connect(volume).connect(bird);
     oscillator.start(t); oscillator.stop(t + .31);
   }
   toggle.addEventListener('click', async () => {
@@ -586,6 +625,7 @@ document.addEventListener('nightwatch:raven-in-flight', event => {
   $('dispatch-status').textContent = (route.replay ? 'Replay · ' : 'New dispatch · ') +
     stations[route.from].title + ' → ' + stations[route.to].title + ' · ' + displayDate(route.at);
 });
+document.addEventListener("watch:ready",render);
 void refresh();
 setInterval(() => { void refresh(); }, 4000);
 

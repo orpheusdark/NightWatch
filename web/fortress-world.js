@@ -11,9 +11,9 @@ export const stations = [
 ];
 
 export const interiors = {
-  plan: { x: 0, z: -10.7, ground: .18, camera: [0,1.55,-11.35], radius: 4.4, theta: .02, bounds: [-4.65,4.65,-13.65,-6.35], worker: [2.85,-10.7] },
-  build: { x: 18, z: 2.7, ground: .18, camera: [18,1.45,1.2], radius: 4.0, theta: .06, bounds: [13.95,22.05,.28,5.72], worker: [16.45,3.9] },
-  report: { x: -11, z: .8, ground: .15, camera: [-11,1.45,-.4], radius: 3.2, theta: .02, bounds: [-13.59,-8.41,-1.19,3.19], worker: [-10.7,.85] }
+  plan: { x: 0, z: -10.7, ground: .18, camera: [1.85,1.3,-10.7], radius: 4.15, theta: -.39, bounds: [-4.65,4.65,-13.65,-6.35], worker: [2.85,-10.7] },
+  build: { x: 18, z: 2.7, ground: .18, camera: [16.45,1.36,3.9], radius: 3.25, theta: 1.96, bounds: [13.95,22.05,.28,5.72], worker: [16.45,3.9] },
+  report: { x: -11, z: .8, ground: .15, camera: [-10.9,1.25,.53], radius: 2.56, theta: .96, bounds: [-13.59,-8.41,-1.19,3.19], worker: [-10.7,.85] }
 };
 
 let seed = 7293;
@@ -121,9 +121,9 @@ vRoughnessMapUv *= physicalUV;
   mat.customProgramCacheKey=()=>name+'-'+repeat;
 }
 
-export function createFortress(scene) {
+export function createFortress(scene,training=false) {
   seed=7293;
-  const stone=material(0x9ea8ac), snow=material(0xb5c6d3), wood=material(0x524237), roof=material(0x29343b);
+  const stone=material(training?0xb18b66:0x9ea8ac), snow=material(0xb5c6d3), wood=material(0x524237), roof=material(training?0x823827:0x29343b);
   const trim=material(0x3e4a53), iron=material(0x272f34,.55,.55), bark=material(0x665954);
   const stoneMap=masonryTexture();
   stone.map=stoneMap;stone.bumpMap=stoneMap;stone.bumpScale=.12;
@@ -280,7 +280,7 @@ export function createFortress(scene) {
         block(wood,x+dx,h-.25,z,.22,.27,d-.3);
       }
     } else block(stone,x,h/2,z,w,h,d);
-    block(trim,x,.32,z,w+.2,.64,d+.25);
+    if(!room)block(trim,x,.32,z,w+.2,.64,d+.25);
     const shape=new THREE.Shape();shape.moveTo(-w/2,0);shape.lineTo(0,w*.34);shape.lineTo(w/2,0);shape.closePath();
     const gableGeom=new THREE.ExtrudeGeometry(shape,{depth:d+.7,bevelEnabled:false});
     add(gableGeom,roof,x,h,z-d/2-.35);
@@ -292,7 +292,7 @@ export function createFortress(scene) {
       eave.rotation.z=-side*slope;
     }
     for(let dx=-w/2+1.3;dx<w/2-.5;dx+=2.2){
-      windowFront(x+dx,h*.58,z+d/2+.1);
+      if(!room||Math.abs(dx)>1.3)windowFront(x+dx,h*.58,z+d/2+.1);
       windowFront(x+dx,h*.58,z-d/2-.1,-1);
     }
     if(!room)door(x,z+d/2+.09,1.3,2.1);
@@ -316,8 +316,17 @@ export function createFortress(scene) {
 
   // The stronghold, black keep, gatehouse and outlying station buildings.
   tower(-19,-12,4.8,4.8,9.2);
-  tower(-8,-10,5.2,5.3,12.4);
-  tower(8,-10,5.5,5.3,12.9);
+  tower(-8,-10,5.2,5.3,training?6.2:12.4);
+  if(training){
+    for(const x of [-8,8]){
+      for(let i=0;i<11;i++)cylinder(wood,x-2.4+i*.48,1.8,-7.4,.2,.23,3.6,9);
+      block(wood,x,3.5,-7.2,5.4,.32,.3);
+      block(material(0x9e3923),x,3.4,-6.98,1.65,3,.07);
+      block(iron,x,3.5,-6.9,.13,1.65,.09);
+      block(iron,x,4.02,-6.9,.82,.1,.09);
+    }
+  }
+  tower(8,-10,5.5,5.3,training?6.2:12.9);
   gable(0,-10,10.4,8,10,true);
   for(const side of [-1,1]){
     block(trim,side*2.1,2.6,-5.58,.72,5.2,.65);
@@ -416,18 +425,17 @@ export function createFortress(scene) {
   roomTorch(-8.6,2.22,1.5);
   // Quarry-inspired timber lift beside the ice wall, with cross braces and a cage.
   for(const x of [12.7,16.3])for(const z of [-20.8,-18.8])block(wood,x,9.9,z,.34,19.8,.34);
-  for(let y=2;y<20;y+=2.4){
-    for(const z of [-20.8,-18.8]) {
+  for(let y=2;y<18.9;y+=2.4){
+    for(const z of [-20.8]) {
       block(wood,14.5,y,z,3.95,.27,.28);
       branch(new THREE.Vector3(13,y-2,z),new THREE.Vector3(16,y,z),.095,.095,wood);
     }
     block(wood,12.7,y,-19.8,.28,.28,2.25);block(wood,16.3,y,-19.8,.28,.28,2.25);
   }
-  block(wood,14.5,.33,-19.8,2.5,.27,1.75);
-  for(const x of [13.37,15.63])for(const z of [-20.55,-19.05])block(iron,x,1.23,z,.065,1.84,.065);
-  for(const y of [.68,1.68,2.14])block(iron,14.5,y,-19.8,2.4,.075,1.67);
-  cylinder(iron,14.5,19.95,-19.8,.51,.51,.19,18).rotation.z=Math.PI/2;
-  block(iron,14.5,10.9,-19.8,.065,17.65,.065);
+  cylinder(iron,14.5,22.5,-19.8,.51,.51,.19,18).rotation.z=Math.PI/2;
+  block(wood,14.5,22,-19.8,4,.29,.35);
+  for(const x of [12.7,16.3])block(wood,x,20.8,-19.8,.25,2.55,.25);
+  block(iron,15.56,10.9,-20.45,.065,17.65,.065);
   // Outer curtain walls with regularly spaced towers, merlons and a gate.
   for(const side of [-1,1]){
     block(stone,side*24,2.15,0,1.6,4.3,33);
@@ -447,18 +455,18 @@ export function createFortress(scene) {
   block(iron,0,2.2,-24.58,5.8,.12,.1);
   block(iron,0,3.75,-24.58,5.8,.12,.1);
   for(let step=0;step<33;step++){
-    block(wood,21-step*.28,.28+step*.56,-20.1,.56,.27,2.35);
+    block(wood,22-step*.16,.28+step*.56,-20.1,.56,.27,2.35);
     if(step%4===0){
-      block(wood,21-step*.28,(.28+step*.56)/2,-20.1,.26,.28+step*.56,.28);
-      for(const side of [-1,1])block(wood,21-step*.28,.9+step*.56,-20.1+side*1.12,.11,1.25,.11);
+      block(wood,22-step*.16,(.28+step*.56)/2,-20.1,.26,.28+step*.56,.28);
+      for(const side of [-1,1])block(wood,22-step*.16,.9+step*.56,-20.1+side*1.12,.11,1.25,.11);
     }
-    block(snow,21-step*.28,.43+step*.56,-20.1,.52,.055,2.22);
+    block(snow,22-step*.16,.43+step*.56,-20.1,.52,.055,2.22);
   }
   block(wood,15,19.15,-23,5.4,.35,3.9);
-  block(wood,15,19.82,-21.2,5.4,.9,.18);
+  block(wood,16.83,19.82,-21.2,1.7,.9,.18);
   const frostMat=new THREE.MeshStandardMaterial({color:0x6e9fbe,map:glacierMap,roughness:.72});
   for(let x=-55;x<55;x+=3.5){
-    if(Math.abs(x)<6)continue;
+    if(Math.abs(x)<6||(x>9&&x<17))continue;
     const height=range(4,12);
     const frost=cylinder(frostMat,x,height*.5,-22,.20,range(.55,1.0),height,5);
     frost.rotation.z=range(-.05,.05);
@@ -478,12 +486,12 @@ export function createFortress(scene) {
     block(wood,Math.cos(angle)*3,.42,8+Math.sin(angle)*3,.75,.77,.65,angle);
   }
   block(glow,0,1.19,8,.65,.03,1.12);
-  block(iron,18,.58,7.1,1.4,1.15,.92);
-  block(soot,18,1.18,7.1,1.7,.15,.58);
+  block(iron,15.7,.58,7.1,1.4,1.15,.92);
+  block(soot,15.7,1.18,7.1,1.7,.15,.58);
   cylinder(stone,19.45,4.9,3, .6,.7,2.5,8);
   block(snow,19.45,6.23,3,1.35,.15,1.35);
   // Window lanterns and wrought iron torch stands give the realm warm depth.
-  for(const [x,z] of [[-20,-15],[-12,5],[12,5],[20,6],[-4,14],[4,14],[-5,-20],[5,-20],[0,-5]]){
+  for(const [x,z] of [[-20,-15],[-12,5],[12,5],[20,6],[-4,14],[4,14],[-5,-20],[5,-20],[-3,-5]]){
     block(iron,x,1.15,z,.12,2.3,.12);
     cylinder(iron,x,2.23,z,.23,.12,.28,8);
     cylinder(glow,x,2.43,z,.10,.17,.32,8);

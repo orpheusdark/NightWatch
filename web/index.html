@@ -91,9 +91,30 @@
       </section>
     </section>
     <section id="castle-view" class="castle-view" aria-label="Castle Black live operations">
+      <div id="walk-hud" hidden>
+        <button id="walk-mode">First person</button><button id="walk-action">WASD · Drag to look</button><button id="walk-exit">Survey</button>
+        <div class="walk-pad"><button data-walk="KeyW" aria-label="Forward">↑</button><button data-walk="KeyA" aria-label="Step left">←</button><button data-walk="KeyS" aria-label="Backward">↓</button><button data-walk="KeyD" aria-label="Step right">→</button></div>
+      </div>
+      <dialog class="dispatch" id="watch-agent" aria-labelledby="agent-name">
+        <form method="dialog"><button aria-label="Close agent details">×</button></form>
+        <p class="eyebrow" id="agent-source"></p><h2 id="agent-name"></h2><p id="agent-duty"></p>
+        <dl><dt>Progress</dt><dd id="agent-state"></dd><dt>Model</dt><dd id="agent-model"></dd><dt>Tokens</dt><dd id="agent-tokens"></dd></dl>
+        <p id="agent-note"></p><button id="agent-go">Visit station ↗</button>
+      </dialog>
+      <dialog class="dispatch" id="dawn" aria-label="Morning briefing">
+        <form method="dialog"><button aria-label="Close morning briefing">×</button></form>
+        <p class="eyebrow">THE MORNING RAVEN · ARCHIVED DISPATCH</p><div id="dawn-pages"></div>
+      </dialog>
       <aside id="castle-tools" class="castle-tools" aria-label="Castle operations and camera">
         <button id="castle-tools-toggle" class="castle-edge-toggle" type="button" aria-expanded="false" aria-label="Reveal castle controls" title="Open castle controls">‹</button>
-        <div id="castle-tools-content" class="castle-tools-content"><p class="eyebrow">LORD COMMANDER'S WATCH</p><button type="button" id="castle-markers" class="quiet" aria-pressed="false">Show station markers</button></div>
+        <div id="castle-tools-content" class="castle-tools-content"><p class="eyebrow">LORD COMMANDER'S WATCH</p><div class="expedition">
+          <label for="stronghold">Stronghold</label>
+          <select id="stronghold"><option value="nightwatch">Castle Black · NightWatch</option><option value="test">Training Grounds · Test_repo_nightwatch</option></select>
+          <div class="viewpoints"><button data-viewpoint="survey">Survey</button><button data-viewpoint="first">First person</button><button data-viewpoint="third">Third person</button></div>
+          <small>WASD to walk · Shift to run · Drag to look · V for camera · E to interact · Esc to survey. Find the lift and ladder northeast behind the Forge.</small>
+          <select id="roster" aria-label="Inspect a sworn agent"><option value="">Inspect an agent…</option><option value="scout">Ranger · Scout</option><option value="plan">Steward · Plan</option><option value="build">Smith · Build</option><option value="verify">Sentinel · Verify</option><option value="report">Maester · Report</option></select>
+          <button id="morning-open">Morning briefing ↗</button>
+        </div><button type="button" id="castle-markers" class="quiet" aria-pressed="false">Show station markers</button></div>
       </aside>
       <div id="operations" class="command-dock">
         <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" class="quiet" id="replay-ravens" disabled>Replay ravens</button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>

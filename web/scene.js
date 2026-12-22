@@ -1,3 +1,6 @@
+import {makeRanger} from '/ranger.js';
+import {createExplorer} from '/exploration.js';
+import {bindDispatch} from '/dispatch.js';
 import * as THREE from '/vendor/three.module.js';
 import { createFortress, stations, interiors } from '/fortress-world.js';
 
@@ -11,46 +14,6 @@ let stageStates = Object.fromEntries([...pins].map(([stage, pin]) => [stage, pin
 const makeMaterial = (color, roughness = .8, metalness = 0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 const vector = (x,y,z) => new THREE.Vector3(x,y,z);
 const clamp = THREE.MathUtils.clamp;
-
-function makeRanger(role) {
-  const group = new THREE.Group();
-  const cloth = makeMaterial(0x202a33), leather = makeMaterial(0x463b34), iron = makeMaterial(0x9ca7b0,.4,.7);
-  const lanternMat = new THREE.MeshStandardMaterial({color:0xffcf85,emissive:0xffa340,emissiveIntensity:2.2});
-  function part(geometry, material, x, y, z, parent = group) {
-    const mesh = new THREE.Mesh(geometry,material);
-    mesh.position.set(x,y,z); mesh.castShadow = true; parent.add(mesh); return mesh;
-  }
-  const cloakProfile=[new THREE.Vector2(.29,0),new THREE.Vector2(.39,.10),new THREE.Vector2(.32,.64),new THREE.Vector2(.32,.93),new THREE.Vector2(.22,1.15),new THREE.Vector2(.12,1.24)];
-  const cloak=part(new THREE.LatheGeometry(cloakProfile,20),cloth,0,.30,-.04);
-  cloak.scale.z=.72;
-  const shoulder=part(new THREE.SphereGeometry(.30,15,10),cloth,0,1.36,-.05);
-  shoulder.scale.set(1.24,.68,.84);
-  part(new THREE.CapsuleGeometry(.115,.13,4,10),leather,0,1.50,.075);
-  const hood=part(new THREE.SphereGeometry(.22,16,12,0,Math.PI*2,0,Math.PI*.83),cloth,0,1.63,-.025);hood.scale.z=.88;
-  part(new THREE.BoxGeometry(.34,.09,.27),leather,0,.86,.04);
-  part(new THREE.BoxGeometry(.12,.10,.07),iron,0,.86,.19);
-  const legs = [-1,1].map(side => {
-    const joint=new THREE.Group();joint.position.set(side*.12,.57,0);group.add(joint);
-    part(new THREE.CylinderGeometry(.095,.085,.49,8),cloth,0,-.22,0,joint);
-    part(new THREE.BoxGeometry(.20,.16,.32),leather,0,-.46,.055,joint);
-    return joint;
-  });
-  const arm=part(new THREE.CapsuleGeometry(.072,.38,3,8),cloth,.29,.9,.12);
-  arm.rotation.z=.3;
-  if(role==='build'){
-    const hammer=part(new THREE.CylinderGeometry(.035,.035,.47,8),leather,.04,-.25,.10,arm);
-    hammer.rotation.x=Math.PI*.47;
-    part(new THREE.BoxGeometry(.19,.13,.17),iron,.04,-.29,.34,arm);
-  } else if(role==='plan'||role==='report'){
-    const quill=part(new THREE.ConeGeometry(.035,.25,6),iron,.02,-.23,.12,arm);
-    quill.rotation.x=Math.PI*.55;
-  }
-  part(new THREE.BoxGeometry(.16,.20,.16),iron,.38,.67,.19);
-  part(new THREE.BoxGeometry(.116,.15,.116),lanternMat,.38,.67,.19);
-  part(new THREE.CylinderGeometry(.035,.035,.68,8),iron,-.29,.84,-.08);
-  group.visible=false;
-  return {group,legs,arm};
-}
 
 function makeRaven(scene) {
   const bird=new THREE.Group();
@@ -219,7 +182,22 @@ function startScene() {
   moon.shadow.bias=-.00018;moon.shadow.normalBias=.045;
   scene.add(moon);
   const warmth=new THREE.DirectionalLight(0xffbb7d,.31);warmth.position.set(22,12,-15);scene.add(warmth);
-  createFortress(scene);
+  const fortress=new THREE.Group();
+  scene.add(fortress);
+  const keeps=new Map();
+  function showKeep(id){
+    if(!keeps.has(id)){
+      const keep=new THREE.Group();
+      createFortress(keep,id==='test');
+      keeps.set(id,keep);
+    }
+    if(fortress.children[0]===keeps.get(id))return;
+    fortress.clear().add(keeps.get(id));
+    renderer.shadowMap.needsUpdate=true;
+    scene.background.setHex(id==='test'?0x805c50:0x364857);
+    scene.fog.color.setHex(id==='test'?0x94796b:0x536b7e);
+  }
+  showKeep('nightwatch');
   for(const [x,y,z,intensity] of [[-4,3,-4,23],[18,2,7,25],[-17,2,8,23],[0,3,15,19],[0,2,-13,7],[0,2.4,-10.5,6],[18,2,.7,8],[19.9,2.2,4,5],[-11,2,.5,5],[-8.9,2.1,1.5,4]]){
     const lantern=new THREE.PointLight(0xff9f4d,intensity,12,2);lantern.position.set(x,y,z);scene.add(lantern);
   }
@@ -245,7 +223,7 @@ function startScene() {
     const mat=new THREE.LineBasicMaterial({color:0xb2c6d1,transparent:true,opacity:.15});
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),mat);
     const signal=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffca7a}));
-    signal.visible=false;scene.add(line,signal);return {source,destination,curve,mat,signal};
+    signal.visible=false;scene.add(line,signal);return {source,destination,curve,mat,signal,line};
   });
   const fireMap=flameTexture();
   const beacons=[vector(-19,11,-12),vector(15,20.8,-23)].map(position=>{
@@ -284,7 +262,15 @@ function startScene() {
   });
   portal.visible=false;scene.add(portal);
   let portalStart=0;
+  const explorer=createExplorer(scene,camera,renderer.domElement,nodes,fortress);
+  let hasRecord=false,lastSound=0,lastRun;
+  bindDispatch((realm,run)=>{
+    hasRecord=Boolean(run);
+    if(lastRun!==run?.id){cancelFlights();lastRun=run?.id;}
+    showKeep(realm);explorer.changeRealm(realm);
+  });
   function focus(stage){
+    explorer.exit();
     if(document.body.dataset.replay==='true'&&interiors[stage]){
       transitionRoom(stage,true);
       return;
@@ -337,17 +323,22 @@ function startScene() {
     for(const node of nodes){
       const active=node.state==='active',checkpoint=node.state==='completed'&&now<node.checkpointUntil;
       const worker=node.worker;
-      worker.group.visible=active||checkpoint;
-      if(worker.group.visible){
-        const pace=motionPreference.matches?0:t*1.1;
-        const indoors=Boolean(interiors[node.stage]);
-        worker.group.position.copy(node.workerOrigin);
-        worker.group.position.x+=Math.sin(pace)*(indoors?.13:1.2);
-        worker.group.position.z+=Math.cos(pace)*(indoors?.07:.55);
-        worker.group.rotation.y=indoors ? (node.stage==='build'?Math.PI:Math.PI*.7) : pace+Math.PI*.3;
-        worker.legs.forEach((leg,index)=>{leg.rotation.x=indoors?0:Math.sin(t*8+Math.PI*index)*.58;});
-        worker.arm.rotation.x=Math.sin(t*(node.stage==='build'?5:3))*(indoors?.72:.2);
+      worker.group.visible=hasRecord;
+      const working=(active||checkpoint)&&!motionPreference.matches;
+      const indoor=Boolean(interiors[node.stage]);
+      worker.group.position.copy(node.workerOrigin);
+      worker.group.rotation.y=indoor?Math.PI:0;
+      let action='rest';
+      if(working&&indoor)action=node.stage==='build'?'forge':'write';
+      if(node.stage==='plan')worker.group.rotation.y=-Math.PI/2;
+      if(working&&!indoor){
+        action=signalLit?'guard':'walk';
+        if(!signalLit){
+          worker.group.position.x+=Math.sin(t*1.7)*.86;
+          worker.group.rotation.y=Math.sign(Math.cos(t*1.7))*Math.PI/2;
+        }
       }
+      worker.pose(action,t);
       if(active&&!motionPreference.matches){node.ring.scale.setScalar(1+.23*Math.sin(t*3.2));node.orb.rotation.y=t*.9;}
       else node.ring.scale.setScalar(1);
       projected.copy(node.group.position).project(camera);
@@ -383,8 +374,21 @@ function startScene() {
   }
   function animate(now) {
     const dt=Math.min(.05,(now-last)/1000);last=now;
-    if(document.hidden||host.offsetParent===null){requestAnimationFrame(animate);return;}
-    const t=now/1000;controls.update(dt);snow.visible=!controls.inRoom();
+    if(document.hidden||host.offsetParent===null||!document.getElementById('opening-seal').hidden){requestAnimationFrame(animate);return;}
+    const t=now/1000;
+    if(!explorer.playing())controls.update(dt);
+    explorer.update(dt,t);
+    for(const path of paths)path.line.visible=!explorer.playing();
+    snow.visible=!(explorer.playing()?explorer.indoors():controls.inRoom());
+    if(now-lastSound>85){
+      lastSound=now;
+      const forge=nodes.find(n=>n.stage==='build');
+      document.dispatchEvent(new CustomEvent('watch:sound',{detail:{
+        position:camera.position,forward:camera.getWorldDirection(vector(0,0,0)),
+        indoor:!snow.visible,raven:raven.bird.visible?raven.bird.position:null,
+        striking:forge.state==='active'||now<forge.checkpointUntil
+      }}));
+    }
     if(portal.visible){
       portal.quaternion.copy(camera.quaternion);
       const elapsed=clamp((now-portalStart)/900,0,1);
@@ -404,6 +408,7 @@ function startScene() {
     requestAnimationFrame(animate);
   }
   document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>{
+    explorer.exit();
     const action=button.dataset.camera;
     if(['overview','courtyard','wall'].includes(action)){document.getElementById('camera-exit-room').hidden=true;delete host.dataset.room;document.getElementById('camera-station').value='';}
     if(action==='overview')controls.reset();
@@ -428,6 +433,7 @@ function startScene() {
     host.classList.add('entering-room');roomTimer=setTimeout(apply,260);
   }
   roomSelector.addEventListener('change',event=>{
+    explorer.exit();
     const value=event.target.value;
     if(value.startsWith('inside-')){
       const stage=value.slice(7);

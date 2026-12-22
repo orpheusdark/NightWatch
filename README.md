@@ -46,7 +46,20 @@ Use `node src/cli.js run --id live-patrol --live` to execute a real Omega-manage
 
 Start an unattended six-hour watch with `npm run watch -- --id night-shift --hours 6 --interval-minutes 30`. Resume using the same ID and settings after interruption. Actual active runtime, cycles, heartbeats, and agent traces are saved beneath `runs/shifts/night-shift`. Short scheduler checks never count as six-hour evidence. Run `npm run crash-test` to demonstrate a real forced process stop and checkpoint recovery.
 
-Run `npm start` and open <http://127.0.0.1:4173> for the cinematic 3D fortress and Wall. Drag the scene to orbit, shift-drag to pan, use the wheel or pinch to zoom, and focus the scene for WASD movement and Q/E elevation. Camera presets and landmark shortcuts let you inspect the grounds, while the selected patrol drives the agents, ravens and alert fires. Select the Watchtower, War Table, Forge, Wall or Memory Tree to inspect the corresponding agent evidence and use the Ranger and Watch controls to launch a real local operation. The interface supports keyboard navigation, responsive typography, dark/light mode, reduced motion and downloadable checkpoints and raven dispatches.
+Run `npm start` and open [Castle Black](http://127.0.0.1:4173/#castle) in a WebGL 2 browser. After the oath, reveal the right edge panel. Pick a stronghold and a viewpoint. Entering a stronghold costs no model tokens and starts no patrol.
+
+| Control | Action |
+| --- | --- |
+| Survey | Drag to orbit, shift-drag to pan, scroll to zoom. Use the landmark menu for interiors. |
+| V with the canvas focused | Cycle through survey, first person and third person |
+| WASD, Shift, drag | Walk, run and turn in either ground view |
+| E or the action button | Use the nearest door, map, anvil, agent, ladder or lift |
+| Esc | Return to survey |
+| Inspect an agent | Open a role from the roster or click the ranger in the scene |
+
+From the courtyard, walk north past the east side of the Great Hall and through the gap west of the eastern storehouse. The ladder and lift share a landing on the Wall. Walk to the Ravenry desk or select **Morning briefing** for a completed dispatch from the selected repository. The Training Grounds support read-only inspection.
+
+Omega records a heartbeat every ten seconds during tool execution. The dashboard polls every four seconds and drops live activity after thirty seconds without a heartbeat. Characters rest between tasks. Director’s Cut reenacts saved checkpoints. A guard gesture represents a critical finding during scouting or verification. It does not modify code. The inspector shows metered input and output only when the selected receipt contains both. The sound control enables directional beacons, ravens and forge strikes.
 
 ## Live integration setup
 

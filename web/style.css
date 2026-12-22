@@ -889,3 +889,40 @@ body[data-route="castle"] .navigation.rail-dismissed:not(.rail-open) { transform
 body[data-route="castle"]:has(#fortress-scene[data-room]) .wall-weather { visibility:hidden; }
 /* The old panorama remains available only when WebGL is unavailable. */
 #fortress-scene.interactive-world { background:#08121b; }
+
+.expedition {display:grid;gap:9px;min-width:0;font-size:13px}
+.expedition small{line-height:1.6;color:#bccdd6}
+.expedition select,.expedition button,#walk-hud button,.dispatch button{background:#10202cec;border:1px solid #72899a66;border-radius:4px;color:#eee7dc;padding:10px;font-size:12px;min-width:0;max-width:100%;cursor:pointer}
+.viewpoints{display:flex;gap:4px}
+.viewpoints button{flex:auto;padding:9px 5px}
+.expedition [aria-pressed=true],.expedition button:hover,#walk-hud button:enabled:hover,.dispatch button:hover{color:#ffd598;border-color:#ccac74;background:#372d22}
+#walk-hud:not([hidden]){position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:25;display:flex;gap:5px;max-width:93vw;width:max-content}
+#walk-hud button{background:#07111cc9;backdrop-filter:blur(14px);font-size:clamp(10px,1.2vw,13px)}
+#walk-action:disabled{cursor:default;color:#b8c7cf}
+.walk-pad{display:none}
+@media(pointer:coarse),(max-width:650px){
+  .walk-pad{display:grid;grid-template-columns:repeat(3,43px);gap:3px;position:absolute;bottom:60px;left:0;touch-action:none;user-select:none}
+  .walk-pad button:first-child{grid-column:2}
+  .walk-pad button:nth-child(2){grid-column:1}
+}
+.dispatch{margin:auto;background:linear-gradient(145deg,#192e40f7,#090f16fa);color:#ecedec;border:1px solid #aa9168;outline:4px double #89755266;outline-offset:-7px;width:min(92vw,530px);max-height:84dvh;padding:clamp(24px,4vw,48px);overflow:auto;overflow-wrap:anywhere;box-shadow:0 15px 90px #0008}
+.dispatch::backdrop{background:#04101a88;backdrop-filter:blur(5px)}
+.dispatch form{float:right;position:sticky;top:0;z-index:2}
+.dispatch form button{font-size:21px;line-height:1}
+.dispatch h2{font:normal clamp(32px,5vw,58px)/1.1 'Instrument Serif',Georgia,serif;color:#f4e7ce;margin:15px 0}
+.dispatch p{font-size:14px;line-height:1.7;white-space:pre-line}
+.dispatch .eyebrow{font-size:10px;color:#dfbb7d}
+.dispatch dl{display:grid;grid-template-columns:30% 1fr;gap:9px;border-block:1px solid #ffffff24;padding:16px 0;font-size:14px}
+.dispatch dt{color:#acbdca}
+.dispatch dd{margin:0}
+#dawn{width:min(92vw,760px);background:radial-gradient(ellipse at top right,#71503766,transparent 55%),linear-gradient(135deg,#1c3346fa,#080d14)}
+#dawn-pages section+section{border-top:1px solid #dfbb7d44;margin-top:26px}
+#dawn-pages section+section h2{font-size:32px}
+@media(prefers-reduced-motion:no-preference){
+  #dawn[open] section{animation:dawn-reveal 1s both}
+  #dawn[open] section:nth-child(2){animation-delay:.8s}
+  #dawn[open] section:nth-child(3){animation-delay:1.6s}
+}
+@keyframes dawn-reveal{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+
+body[data-route=castle]:has(#fortress-scene.indoors) .wall-weather{visibility:hidden}
