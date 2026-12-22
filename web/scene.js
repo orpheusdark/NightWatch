@@ -279,8 +279,12 @@ function startScene() {
     }
   }
   const snowCount=650, snowPositions=new Float32Array(snowCount*3);
+  const snowSeeds=crypto.getRandomValues(new Uint32Array(snowPositions.length));
+  const unitRandom=index=>snowSeeds[index]/0x100000000;
   for(let i=0;i<snowCount;i++){
-    snowPositions[i*3]=(Math.random()-.5)*150;snowPositions[i*3+1]=Math.random()*44;snowPositions[i*3+2]=(Math.random()-.5)*135;
+    snowPositions[i*3]=(unitRandom(i*3)-.5)*150;
+    snowPositions[i*3+1]=unitRandom(i*3+1)*44;
+    snowPositions[i*3+2]=(unitRandom(i*3+2)-.5)*135;
   }
   const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
   const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xe5f4ff,size:.075,transparent:true,opacity:.65,depthWrite:false}));
