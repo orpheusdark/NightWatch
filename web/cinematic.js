@@ -404,7 +404,6 @@
     document.dispatchEvent(new CustomEvent('nightwatch:map-state', { detail: { states } }));
     const completed = replay.events.slice(0, replay.index).filter(item => item.type === 'stage_completed' && routeForStage[item.stage]);
     if (animate && event.stage && event.type === 'stage_completed') {
-      document.dispatchEvent(new CustomEvent('nightwatch:checkpoint', { detail: { stage: event.stage } }));
       document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: event.stage } }));
       const previous = completed.at(-1);
       if (previous && previous.stage !== event.stage) document.dispatchEvent(new CustomEvent('nightwatch:dispatches', { detail: {
@@ -412,7 +411,10 @@
       } }));
     }
     $('replay-ravens').disabled = true;
-    const scoutSaved = states.scout === 'completed';
+    document.dispatchEvent(new CustomEvent('watch:frame',{detail:{
+      record:replay.record,events:replay.events.slice(0,replay.index+1),playing:replay.playing
+    }}));
+    const scoutSaved = (replay.record.mode==='omega-inspection'?states.verify:states.scout) === 'completed';
     const lit = scoutSaved && (replay.record.issues ?? []).some(isCritical);
     $('signal-status').textContent = lit ? 'Replay · Critical signal recorded' : scoutSaved ? 'Replay · Scout evidence recorded' : 'Replay · Awaiting scout checkpoint';
     document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit } }));
@@ -449,6 +451,7 @@
     replay.playing = false;
     const next = Math.max(0, Math.min(replay.events.length - 1, index));
     const animate = next === replay.index + 1 && !reduced();
+    if(!animate)document.dispatchEvent(new Event("nightwatch:cancel-dispatches"));
     replay.index = next;
     document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
     applyReplay({ animate });
@@ -459,6 +462,7 @@
     clearTimeout(replay.timer);
     replay = null;
     delete document.body.dataset.replay;
+    document.dispatchEvent(new CustomEvent('watch:frame',{detail:null}));
     $('director-dock').hidden = true;
     document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
     if (selectedRun) {
@@ -473,6 +477,10 @@
   }
 
   function bindTimeline() {
+    document.addEventListener('watch:project',e=>{
+      if(!data.runs.some(r=>r.id===e.detail))return;
+      timelineRunId=e.detail;startReplay();
+    });
     $('timeline-run').addEventListener('change', event => {
       timelineRunId = event.target.value; timelineIndex = 0; timelineSignature = ''; renderTimeline();
     });
@@ -556,6 +564,7 @@
     document.addEventListener('nightwatch:evidence', event => {
       data = event.detail.data;
       selectedRun = event.detail.run;
+      if(replay&&replay.record.id!==selectedRun?.id)stopReplay();
       $('castle-record').textContent = selectedRun ? (selectedRun.repository ?? 'orpheusdark/NightWatch') + ' · ' + selectedRun.status : 'Awaiting a patrol record';
       renderTimeline();
       renderEmergency();

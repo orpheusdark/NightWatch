@@ -92,6 +92,16 @@ See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/INTEGRATIONS.md](doc
 
 **Safety:** Default to dry-run; never auto-merge. A PR is for human approval, and failing/unknown tests or quality gates block promotion.
 
+### Spectator and the Long Night
+
+Open the right rail in Castle Black and choose **Spectator** for an automatic camera or **Follow ranger** for a companion view. Both follow the selected stronghold and wait when no fresh Omega tool heartbeat is present. **Replay selected patrol** plays real checkpoints. Use the bottom controls to inspect an agent, pause, resume or exit. The Director’s Cut slider in the rail seeks through saved events.
+
+- A scheduled watch uses credited active time divided by its configured duration. Heartbeat gaps stay excluded. A standalone patrol has no known deadline, so its live sky uses a six-hour visual scale and reaches dawn on completion. Replay uses the recorded patrol timestamps.
+- Footprints depict the reconstructed movement of the scout and sentinel on their platforms. The backend records station events, not physical coordinates. Skipped repairs never trigger smith activity.
+- A confirmed critical SonarQube finding lowers the gate, brightens the fires and opens a shortcut to the recorded findings. A replay waits for the relevant inspection checkpoint.
+- The courtyard table and **Living war map** show the latest recorded readings for each repository. GitHub and SonarQube counts stay separate. Use **Hall of Records** in the rail or at the Ravenry shelves to explore repairs, failures, recovery events and reports.
+- Adaptive graphics adjusts resolution, shadow refresh and depth effects with frame time. Cinematic and Balanced include depth-based ambient occlusion and ray-marched ground mist. Performance uses distance fog and lower-resolution rendering. None of these controls starts a patrol.
+
 ### Character and environment credits
 
 The three rigged characters [Black Knight, Knight Commander and Plate Armour Knight by vinish.dev](https://vinish.dev/free-3d-models/knights) are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NightWatch adjusts materials, hides selected equipment and retargets the rigs at runtime. These assets retain their original licenses. The winter sky and reflections use [Snow Field 2 from Poly Haven](https://polyhaven.com/a/snow_field_2) under CC0.

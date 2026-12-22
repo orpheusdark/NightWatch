@@ -524,7 +524,7 @@ export function createFortress(scene,training=false) {
     const angle=i*Math.PI*2/9;
     block(wood,Math.cos(angle)*3,.42,8+Math.sin(angle)*3,.75,.77,.65,angle);
   }
-  block(glow,0,1.19,8,.65,.03,1.12);
+
   block(iron,15.7,.58,7.1,1.4,1.15,.92);
   block(soot,15.7,1.18,7.1,1.7,.15,.58);
   cylinder(stone,19.45,4.9,3, .6,.7,2.5,8);

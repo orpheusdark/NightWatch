@@ -159,8 +159,9 @@ export function createExplorer(scene,camera,canvas,nodes,fortress){
     const high=player.y>10,level=high?19.35:0;
     offer(14.5,level,-19.8,Math.abs(cage.position.y-level)>2?'Call lift':'Ride lift',()=>transport(true),3.2);
     offer(11,level,-20,high?'Descend ladder':'Climb ladder',()=>transport(false),3);
-    offer(0,0,8,'Consult war table',()=>inspect('plan'),3.65);
-    offer(0,0,-10.5,'Read war map',()=>inspect('plan'),3.2);
+    offer(0,0,8,'Open living war map',()=>$('map-open').click(),3.8);
+    offer(0,0,-10.5,'Read living war map',()=>$('map-open').click(),3.2);
+    offer(-13,0,2.35,'Hall of Records',()=>$('records-open').click(),1.85);
     offer(-12.65,0,1.2,'Read morning dispatch',()=>$('morning-open').click(),2.6);
     offer(-16,0,9,'Visit memory tree',()=>location.hash='memory-tree',3.4);
     offer(16.5,0,3.2,'Inspect anvil',()=>inspect('build'));

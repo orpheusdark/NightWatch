@@ -19,7 +19,7 @@ patina.repeat.set(3,3);patina.needsUpdate=true;
 function mantle(model){
   const geometry=new T.PlaneGeometry(1,1,22,18);
   const cloth=new T.MeshStandardMaterial({color:0x141c27,roughness:.93,side:T.DoubleSide,bumpMap:patina,bumpScale:.004});
-  const cape=new T.Mesh(geometry,cloth);
+  const cape=new T.Mesh(geometry,cloth);cape.castShadow=true;
   const chest=model.getObjectByName('Chest');
   chest.add(cape);
   const positions=geometry.attributes.position;
@@ -46,7 +46,7 @@ const models={visitor:'black-knight',verify:'black-knight',scout:'plate-armour-k
 function costume(source){
   source.traverse(part=>{
     if(!part.isMesh)return;
-    part.receiveShadow=true;
+    part.receiveShadow=true;part.castShadow=true;
     part.frustumCulled=false;
     const mat=part.material;
     if(/Plume/.test(mat.name))part.visible=false;

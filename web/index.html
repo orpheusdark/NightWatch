@@ -91,6 +91,31 @@
       </section>
     </section>
     <section id="castle-view" class="castle-view" aria-label="Castle Black live operations">
+      <button id="siege" hidden>Critical findings</button>
+      <section id="cinema-caption" aria-label="Cinematic camera" hidden>
+        <div><strong id="cinema-label">Spectator</strong><small id="cinema-time"></small></div>
+        <button id="cinema-replay">Replay patrol</button><button id="cinema-pause">Pause</button>
+        <button id="cinema-inspect">Inspect</button><button id="cinema-exit" aria-label="Exit cinematic camera">×</button>
+      </section>
+      <dialog class="dispatch" id="atlas" aria-labelledby="atlas-name">
+        <form method="dialog"><button aria-label="Close war map">×</button></form>
+        <p class="eyebrow">DOMINIONS OF THE WATCH</p><h2 id="atlas-name">The living war map</h2>
+        <div id="territories">
+          <svg viewBox="0 0 720 290" aria-hidden="true" preserveAspectRatio="none">
+            <path d="M0 21L72 33 111 3 196 35 254 12 339 42 385 7 343 86 379 137 324 195 354 245 321 290H0Z"/>
+            <path d="M404 12L473 36 546 12 614 48 720 21V290H359L395 239 355 202 411 141 371 91Z"/>
+            <path d="M52 256Q209 186 317 240T657 181M91 50L124 14 148 51 174 34 203 62M494 264L536 218 568 260 594 239 613 268"/>
+          </svg>
+          <button data-realm="nightwatch">Castle Black</button><button data-realm="test">Training Grounds</button>
+        </div>
+        <p>Choose a territory to travel. Each count uses the latest recorded reading for its source. A dash means no reading.</p>
+      </dialog>
+      <dialog class="dispatch" id="records" aria-labelledby="records-name">
+        <form method="dialog"><button aria-label="Close records">×</button></form>
+        <p class="eyebrow" id="archive-repo"></p><h2 id="records-name">Hall of Records</h2>
+        <select id="folio-kind" aria-label="Filter manuscripts"><option value="">All manuscripts</option><option value="Repair">Repairs</option><option value="Failure">Failures</option><option value="Recovery">Recovery</option><option value="Report">Reports</option></select>
+        <div id="folios"></div>
+      </dialog>
       <div id="walk-hud" hidden>
         <button id="walk-mode">First person</button><button id="walk-action">WASD · Drag to look</button><button id="walk-exit">Survey</button>
         <div class="walk-pad"><button data-walk="KeyW" aria-label="Forward">↑</button><button data-walk="KeyA" aria-label="Step left">←</button><button data-walk="KeyS" aria-label="Backward">↓</button><button data-walk="KeyD" aria-label="Step right">→</button></div>
@@ -110,6 +135,12 @@
         <div id="castle-tools-content" class="castle-tools-content"><p class="eyebrow">LORD COMMANDER'S WATCH</p><div class="expedition">
           <label for="stronghold">Stronghold</label>
           <select id="stronghold"><option value="nightwatch">Castle Black · NightWatch</option><option value="test">Training Grounds · Test_repo_nightwatch</option></select>
+          <div id="night-clock"><span id="night-phase">The Long Night</span><progress aria-label="Dusk to dawn" id="sky-progress" max="1" value="0"></progress></div>
+          <div class="viewpoints"><button data-direct="spectator">Spectator</button><button data-direct="ranger">Follow ranger</button></div>
+          <button id="replay-here">Replay selected patrol ▶</button>
+          <div class="viewpoints"><button id="map-open">Living war map</button><button id="records-open">Hall of Records</button></div>
+          <select id="render-tier" aria-label="Graphics quality"><option value="auto">Graphics · Adaptive</option><option value="high">Graphics · Cinematic</option><option value="medium">Graphics · Balanced</option><option value="low">Graphics · Performance</option></select>
+          <small id="render-status"></small>
           <div class="viewpoints"><button data-viewpoint="survey">Survey</button><button data-viewpoint="first">First person</button><button data-viewpoint="third">Third person</button></div>
           <small>WASD to walk · Shift to run · Drag to look · V for camera · E to interact · Esc to survey. Find the lift and ladder northeast behind the Forge.</small>
           <select id="roster" aria-label="Inspect a sworn agent"><option value="">Inspect an agent…</option><option value="scout">Ranger · Scout</option><option value="plan">Steward · Plan</option><option value="build">Smith · Build</option><option value="verify">Sentinel · Verify</option><option value="report">Maester · Report</option></select>

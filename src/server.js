@@ -14,6 +14,9 @@ const web = join(repo, 'web');
 const modules = join(repo, 'node_modules');
 const vendor = join(modules, 'three', 'build');
 const assets = {
+  '/chronicle.js': [join(web, 'chronicle.js'), 'text/javascript'],
+  '/watch-world.js': [join(web, 'watch-world.js'), 'text/javascript'],
+  '/winter-light.js': [join(web, 'winter-light.js'), 'text/javascript'],
   '/motion.js': [join(web, 'motion.js'), 'text/javascript'],
   '/performance.js': [join(web, 'performance.js'), 'text/javascript'],
   '/assets/black-knight.glb': [join(web, 'assets', 'black-knight.glb'), 'model/gltf-binary'],
@@ -156,7 +159,7 @@ async function snapshot() {
     if (!state || !Array.isArray(state.cycles)) continue;
     const log = await readFile(join(root, 'shifts', id, 'night-shift.jsonl'), 'utf8').catch(() => '');
     const integrity = inspectShiftIntegrity(log, state);
-    shifts.push({ id, repository: state.repository ?? PRIMARY_REPOSITORY, integrity, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
+    shifts.push({ id, pendingCycle: state.pendingCycle ?? null, repository: state.repository ?? PRIMARY_REPOSITORY, integrity, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
   }
   const byStart = (a, b) => String(b.startedAt).localeCompare(String(a.startedAt));
   const generatedAt = new Date().toISOString();

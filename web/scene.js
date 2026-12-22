@@ -1,3 +1,5 @@
+import {createWatchWorld} from '/watch-world.js';
+import {winterLight} from '/winter-light.js';
 import {HDRLoader} from '/addons/loaders/HDRLoader.js';
 import {makeRanger} from '/ranger.js';
 import {createExplorer} from '/exploration.js';
@@ -176,7 +178,7 @@ function startScene() {
   scene.background=new THREE.Color(0x364857);scene.fog=new THREE.FogExp2(0x536b7e,.0075);
   const camera=new THREE.PerspectiveCamera(47,1,.1,260);
   const controls=createCamera(camera,renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xa4c0df,0x3b414b,1.26));
+  const ambient=new THREE.HemisphereLight(0xa4c0df,0x3b414b,1.26);scene.add(ambient);
   const moon=new THREE.DirectionalLight(0xbad6fc,3.2);moon.position.set(-32,35,21);
   moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
   Object.assign(moon.shadow.camera,{left:-39,right:39,top:39,bottom:-39,near:1,far:110});
@@ -249,7 +251,7 @@ function startScene() {
     const workerOrigin=room ? vector(room.worker[0],room.ground,room.worker[1]) : vector(point.x,point.ground,point.z+1.6);
     worker.group.position.copy(workerOrigin);
     scene.add(group,worker.group);
-    return {...point,group,mat,orb,ring,ringMat,worker,workerOrigin,state:'waiting',checkpointUntil:0};
+    return {...point,group,mat,orb,ring,ringMat,worker,workerOrigin,state:'waiting'};
   });
   const paths=nodes.slice(0,-1).map((source,index)=>{
     const destination=nodes[index+1];
@@ -274,7 +276,7 @@ function startScene() {
   const flightReadout=document.getElementById('flight-readout');
   const stageNames={scout:'Watchtower',plan:'War Table',build:'Forge',verify:'Ice Wall',report:'Memory Tree'};
   let queue=[],flight=null,signalLit=host.classList.contains('critical-lit');
-  function cancelFlights(){queue=[];flight=null;raven.bird.visible=false;flightReadout.hidden=true;for(const node of nodes)node.checkpointUntil=0;}
+  function cancelFlights(){queue=[];flight=null;raven.bird.visible=false;flightReadout.hidden=true;}
   function dispatch(routes,replay){if(!motionPreference.matches)queue.push(...routes.map(route=>({...route,replay})));}
   function startFlight(now) {
     const route=queue.shift();if(!route)return;
@@ -284,8 +286,8 @@ function startScene() {
     const mid=a.clone().lerp(b,.5);mid.y=Math.max(24,a.y,b.y)+7;
     const curve=new THREE.QuadraticBezierCurve3(a,mid,b);
     flight={curve,started:now,duration:3500};
-    if(destination.state==='completed')destination.checkpointUntil=now+flight.duration+1400;
-    if(route.replay&&!controls.inRoom()){const center=a.clone().lerp(b,.5);center.y=19;controls.frame(center,Math.max(47,a.distanceTo(b)*1.55),.95,.30);}
+
+    if(route.replay&&!cinema.following()&&!controls.inRoom()){const center=a.clone().lerp(b,.5);center.y=19;controls.frame(center,Math.max(47,a.distanceTo(b)*1.55),.95,.30);}
     flightReadout.textContent=(route.replay?'Recorded raven':'Live raven')+' · '+stageNames[route.from]+' → '+stageNames[route.to];
     flightReadout.hidden=false;
     raven.bird.visible=true;document.dispatchEvent(new CustomEvent('nightwatch:raven-in-flight',{detail:{route}}));
@@ -299,13 +301,16 @@ function startScene() {
   portal.visible=false;scene.add(portal);
   let portalStart=0;
   const explorer=createExplorer(scene,camera,renderer.domElement,nodes,fortress);
-  let hasRecord=false,lastSound=0,lastRun;
+  const cinema=createWatchWorld({scene,camera,nodes,explorer,controls,canvas:renderer.domElement,reduced:motionPreference.matches});
+  const draw=winterLight({scene,camera,renderer,moon,warmth,ambient,reduced:motionPreference.matches});
+  let hasRecord=false,lastSound=0,lastRun,training=false;
   bindDispatch((realm,run)=>{
-    hasRecord=Boolean(run);
+    hasRecord=Boolean(run);training=realm==='test';
     if(lastRun!==run?.id){cancelFlights();lastRun=run?.id;}
     showKeep(realm);explorer.changeRealm(realm);
   });
   function focus(stage){
+    if(cinema.following())return;
     explorer.exit();
     if(document.body.dataset.replay==='true'&&interiors[stage]){
       transitionRoom(stage,true);
@@ -355,12 +360,13 @@ function startScene() {
     width=host.clientWidth||800;height=host.clientHeight||400;
     camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);
   }
-  function animateWorkers(now,t){
+  function animateWorkers(t){
     for(const node of nodes){
-      const active=node.state==='active',checkpoint=node.state==='completed'&&now<node.checkpointUntil;
+      const active=cinema.acting(node);
+
       const worker=node.worker;
       worker.group.visible=hasRecord;
-      const working=(active||checkpoint)&&!motionPreference.matches;
+      const working=active&&!motionPreference.matches;
       const indoor=Boolean(interiors[node.stage]);
       worker.group.position.copy(node.workerOrigin);
       worker.group.rotation.y=indoor?Math.PI:0;
@@ -370,8 +376,10 @@ function startScene() {
       if(working&&!indoor){
         action=signalLit?'guard':'walk';
         if(!signalLit){
-          worker.group.position.x+=Math.sin(t*1.7)*.86;
-          worker.group.rotation.y=Math.sign(Math.cos(t*1.7))*Math.PI/2;
+          const progress=cinema.trailPosition();
+          const x=progress===null?Math.sin(t*1.7)*.86:progress*1.65-.82;
+          worker.group.position.x+=x;
+          worker.group.rotation.y=(progress===null?Math.sign(Math.cos(t*1.7)):1)*Math.PI/2;
         }
       }
       worker.pose(action,motionPreference.matches?0:t);
@@ -418,6 +426,7 @@ function startScene() {
   function animateBeacon(t){
     for(const {group,sparks} of beacons){
       group.visible=signalLit;if(!signalLit)continue;
+      group.scale.setScalar(1+Math.min(5,cinema.siege())*.16);
       for(const {sprite,index} of sparks){
         const phase=motionPreference.matches?index/14:(t*1.3+index*.137)%1;
         sprite.position.set(Math.sin(index*2.4+phase)*.55,phase*2.1,.08);
@@ -427,6 +436,11 @@ function startScene() {
   }
   function animateRaven(now,t){
     if(motionPreference.matches){cancelFlights();return;}
+    if(cinema.paused()){
+      if(flight){flight.started+=now-(flight.pausedAt??now);flight.pausedAt=now;}
+      return;
+    }
+    if(flight)delete flight.pausedAt;
     if(!flight&&queue.length)startFlight(now);
     if(!flight)return;
     const progress=Math.min(1,(now-flight.started)/flight.duration);
@@ -443,12 +457,13 @@ function startScene() {
     const t=now/1000;
     if(!explorer.playing())controls.update(dt);
     explorer.update(dt,t);
-    for(const path of paths)path.line.visible=!explorer.playing();
-    const indoors = explorer.playing() ? explorer.indoors() : controls.inRoom();
+    const shot=cinema.frame(dt,now);
+    for(const path of paths)path.line.visible=!explorer.playing()&&!shot.watching;
+    const localRoom=explorer.playing()?explorer.indoors():controls.inRoom();
+    const indoors=shot.watching?shot.inside:localRoom;
+    host.classList.toggle('inside-shot',shot.inside);
     snow.visible = !indoors;
-    scene.environmentIntensity=indoors?.16:.36;
-    renderer.toneMappingExposure=indoors?1.36:1.09;
-    const striking=smith.state==='active'||(smith.state==='completed'&&now<smith.checkpointUntil);
+    const striking = !cinema.paused()&&cinema.acting(smith);
     strike(t,striking);
     if(now-lastSound>85){
       lastSound=now;
@@ -463,7 +478,7 @@ function startScene() {
       const elapsed=clamp((now-portalStart)/900,0,1);
       for(const {ring,material,index} of portalRings){ring.rotation.z=elapsed*(1+index*.12);ring.scale.setScalar(.7+elapsed*2.4);material.opacity=Math.sin(elapsed*Math.PI)*(.6-index*.03);}
     }
-    animateWorkers(now,t);
+    animateWorkers(cinema.time(t));
     if(!motionPreference.matches){
       for(const path of paths)if(path.signal.visible)path.signal.position.copy(path.curve.getPoint((t*.24)%1));
       const wind=.38+3.8*Math.pow(Math.max(0,Math.sin(t*.33)),6);
@@ -474,7 +489,7 @@ function startScene() {
       }
       snowGeo.attributes.position.needsUpdate=true;
     }
-    animateBeacon(t);animateRaven(now,t);renderer.render(scene,camera);
+    animateBeacon(t);animateRaven(now,t);draw(now,shot.phase,indoors,training);
     requestAnimationFrame(animate);
   }
   document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>{
@@ -523,11 +538,7 @@ function startScene() {
   });
   new ResizeObserver(resize).observe(host);resize();
   updateStates(stageStates);controls.reset();requestAnimationFrame(animate);
-  function checkpoint(stage) {
-    const node=nodes.find(item=>item.stage===stage);
-    if(node?.state==='completed')node.checkpointUntil=performance.now()+1900;
-  }
-  return {update:updateStates,focus,dispatch,cancelFlights,checkpoint,travel,endTravel:()=>{portal.visible=false;},descend:controls.descend,setSignal:lit=>{signalLit=lit;}};
+  return {update:updateStates,focus,dispatch,cancelFlights,travel,endTravel:()=>{portal.visible=false;},descend:controls.descend,setSignal:lit=>{signalLit=lit;}};
 }
 
 const controller=startScene();
@@ -537,7 +548,6 @@ document.addEventListener('nightwatch:focus',event=>controller?.focus(event.deta
 document.getElementById('reset-map').addEventListener('click',()=>controller?.focus(null));
 document.addEventListener('nightwatch:signal',event=>controller?.setSignal(event.detail.lit));
 document.addEventListener('nightwatch:dispatches',event=>controller?.dispatch(event.detail.routes,event.detail.replay));
-document.addEventListener('nightwatch:checkpoint',event=>controller?.checkpoint(event.detail.stage));
 document.addEventListener('nightwatch:cancel-dispatches',()=>controller?.cancelFlights());
 document.addEventListener('nightwatch:portal',event=>controller?.travel(event.detail.stage));
 document.addEventListener('nightwatch:portal-end',()=>controller?.endTravel());
