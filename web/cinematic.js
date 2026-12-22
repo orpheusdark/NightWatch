@@ -52,7 +52,7 @@
   }
 
   function closeCompass() {
-    $('compass-menu').hidden = true;
+    $('compass-menu').hidden = currentRoute !== 'castle';
     $('compass-toggle').setAttribute('aria-expanded', 'false');
   }
 
@@ -180,7 +180,7 @@
     });
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || document.body.classList.contains('opening-active')) return;
-      if (!$('compass-menu').hidden) { closeCompass(); $('compass-toggle').focus(); }
+      if (currentRoute !== 'castle' && !$('compass-menu').hidden) { closeCompass(); $('compass-toggle').focus(); }
       else if (replay) stopReplay();
       else if (currentRoute !== 'castle') navigate('castle');
     });
@@ -231,11 +231,28 @@
   }
 
   function bindCastleRails() {
-    const content = $('castle-tools-content');
-    const items = [$('operations'), document.querySelector('.status-strip'), $('castle-activity'),
-      $('flight-readout'), document.querySelector('.camera-controls'), document.querySelector('.map-intelligence'),
-      document.querySelector('.stage-rail'), $('director-dock')];
-    items.forEach(item => { if (item) content.append(item); });
+    const patrol = $('patrol-tools'), explore = $('explore-tools'), playback = $('replay-tools');
+    patrol.prepend($('operations'));
+    patrol.append(document.querySelector('.status-strip'), $('castle-activity'),
+      document.querySelector('.map-intelligence'), document.querySelector('.stage-rail'));
+    explore.append($('reset-map'), document.querySelector('.camera-controls'));
+    playback.prepend($('director-dock'));
+    playback.append($('replay-ravens'), $('flight-readout'));
+    const switches = document.querySelectorAll('.tool-switch button');
+    function showTools(panel) {
+      for (const button of switches) {
+        const section = $(button.getAttribute('aria-controls'));
+        section.hidden = section !== panel;
+        button.setAttribute('aria-pressed', String(!section.hidden));
+      }
+      $('castle-tools-content').scrollTop = 0;
+    }
+    for (const button of switches) {
+      button.onclick = () => showTools($(button.getAttribute('aria-controls')));
+    }
+    document.addEventListener('watch:frame', event => {
+      if (event.detail?.events.length === 1) showTools(playback);
+    });
     for (const [button, panel] of [[$('castle-nav-toggle'), document.querySelector('.navigation')], [$('castle-tools-toggle'), $('castle-tools')]]) {
       button.addEventListener('click', () => {
         const open = panel.classList.toggle('rail-open');
@@ -420,38 +437,43 @@
     document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit } }));
   }
 
-  function scheduleReplay() {
-    clearTimeout(replay?.timer);
-    if (!replay || !replay.playing) return;
-    if (replay.index >= replay.events.length - 1) { replay.playing = false; applyReplay(); return; }
-    replay.timer = setTimeout(() => {
-      if (!replay) return;
-      replay.index++;
-      applyReplay({ animate: !reduced() });
-      scheduleReplay();
-    }, 1800);
-  }
+  // Advance only after visible frames. Never catch up by skipping checkpoints.
+  document.addEventListener('watch:rendered', ({detail:now}) => {
+    if (!replay?.playing || document.hidden) return;
+    const {events,index,lastFrame} = replay;
+    replay.lastFrame = now;
+    if (lastFrame === null) return;
+    replay.elapsed += Math.min(200, Math.max(0, now - lastFrame));
+    const interval = Date.parse(events[index + 1]?.at) - Date.parse(events[index].at);
+    const dwell = Math.max(1800, Math.min(8000, interval || 0));
+    if (replay.elapsed < dwell) return;
+    replay.elapsed = 0;
+    replay.lastFrame = null;
+    replay.index++;
+    replay.playing = replay.index < events.length - 1;
+    applyReplay({ animate: !reduced() });
+  });
 
   function startReplay() {
     const record = timelineRecord();
     if (!record?.events?.length) return;
     stopReplay();
     selectRun(record.id);
-    replay = { record, events: record.events.slice(), index: 0, playing: true, timer: null };
+    replay = { record, events: record.events.slice(), index: 0, playing: record.events.length > 1, lastFrame: null, elapsed: 0 };
     navigate('castle', { skipArrival: true });
     document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
     document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: null } }));
     applyReplay();
-    scheduleReplay();
   }
 
   function stepReplay(index) {
     if (!replay) return;
-    clearTimeout(replay.timer);
     replay.playing = false;
     const next = Math.max(0, Math.min(replay.events.length - 1, index));
     const animate = next === replay.index + 1 && !reduced();
     if(!animate)document.dispatchEvent(new Event("nightwatch:cancel-dispatches"));
+    replay.elapsed = 0;
+    replay.lastFrame = null;
     replay.index = next;
     document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
     applyReplay({ animate });
@@ -459,7 +481,6 @@
 
   function stopReplay() {
     if (!replay) return;
-    clearTimeout(replay.timer);
     replay = null;
     delete document.body.dataset.replay;
     document.dispatchEvent(new CustomEvent('watch:frame',{detail:null}));
@@ -497,8 +518,9 @@
     $('director-playpause').addEventListener('click', () => {
       if (!replay) return;
       if (replay.index === replay.events.length - 1) replay.index = 0;
-      replay.playing = !replay.playing;
-      applyReplay(); scheduleReplay();
+      replay.lastFrame = null;
+      replay.playing = !replay.playing && replay.events.length > 1;
+      applyReplay();
     });
   }
 
@@ -581,8 +603,8 @@
     });
     $('emergency-button').addEventListener('click', openEmergency);
     $('training-inspect').addEventListener('click', () => {
-      $('patrol-target').value = 'test';
-      $('patrol-target').dispatchEvent(new Event('change'));
+      $('stronghold').value = 'test';
+      $('stronghold').dispatchEvent(new Event('change'));
       $('run-inspection').click();
       $('training-summary').textContent = 'Requesting the repository inspection…';
     });

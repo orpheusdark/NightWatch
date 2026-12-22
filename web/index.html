@@ -14,26 +14,28 @@
 <body>
   <div class="wall-weather" inert><canvas id="wall-weather"></canvas></div>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="navigation"><button id="castle-nav-toggle" class="castle-edge-toggle" type="button" aria-expanded="false" aria-label="Reveal navigation" title="Open navigation">›</button>
+  <header class="navigation"><button id="castle-nav-toggle" class="castle-edge-toggle" type="button" aria-expanded="false" aria-label="Services and navigation" title="Open navigation">Services</button>
     <a class="brand" href="#story" data-route="story"><span class="mark" aria-hidden="true"><i></i><b></b></span><span>NightWatch<span class="brand-sub">AUTONOMOUS ENGINEERING</span></span></a>
     <nav class="realm-nav" aria-label="Main navigation">
       <a href="#story" data-route="story">The Oath</a>
       <a href="#castle" data-route="castle">Castle Black</a>
       <a href="#director" data-route="director">Director's Cut</a>
       <div class="compass-wrap">
-        <button id="compass-toggle" class="compass-button" type="button" aria-expanded="false" aria-controls="compass-menu"><span aria-hidden="true">⌖</span> Compass <span aria-hidden="true">⌄</span></button>
+        <button id="compass-toggle" class="compass-button" type="button" aria-expanded="false" aria-controls="compass-menu"><span aria-hidden="true">⌖</span> Services <span aria-hidden="true">⌄</span></button>
         <div id="compass-menu" class="compass-menu" hidden>
-          <p class="eyebrow">LORD COMMANDER'S COMPASS</p>
-          <a href="#watchtower" data-route="watchtower">Watchtower <small>Threat survey</small></a>
-          <a href="#war-table" data-route="war-table">War Table <small>Priorities and plan</small></a>
-          <a href="#forge" data-route="forge">The Forge <small>Candidate repairs</small></a>
-          <a href="#wall" data-route="wall">The Wall <small>Tests and draft review</small></a>
-          <a href="#memory-tree" data-route="memory-tree">Memory Tree <small>Checkpoints</small></a>
-          <a href="#ledger" data-route="ledger">Maester's Ledger <small>Model usage</small></a>
-          <a href="#chronicles" data-route="chronicles">Patrol Timeline <small>Recorded events</small></a>
-          <a href="#raven" data-route="raven">Raven's Scroll <small>Reports and export</small></a>
-          <a href="#alerts" data-route="alerts">Watch Bell <small>Alerts</small></a>
-          <a href="#training" data-route="training">Training Grounds <small>Test repository</small></a>
+          <p class="eyebrow">Inspect the realm</p>
+          <a href="#watchtower" data-route="watchtower">Findings <small>Watchtower</small></a>
+          <a href="#war-table" data-route="war-table">Priorities <small>War Table</small></a>
+          <a href="#alerts" data-route="alerts">Alerts <small>Watch Bell</small></a>
+          <p class="eyebrow">Review work</p>
+          <a href="#forge" data-route="forge">Repairs <small>Forge</small></a>
+          <a href="#wall" data-route="wall">Tests & drafts <small>Wall</small></a>
+          <a href="#ledger" data-route="ledger">Model usage <small>Ledger</small></a>
+          <p class="eyebrow">Browse records</p>
+          <a href="#chronicles" data-route="chronicles">Timeline <small>Chronicles</small></a>
+          <a href="#memory-tree" data-route="memory-tree">Checkpoints <small>Memory Tree</small></a>
+          <a href="#raven" data-route="raven">Reports & export <small>Ravenry</small></a>
+          <a href="#training" data-route="training">Test repository <small>Training Grounds</small></a>
         </div>
       </div>
     </nav>
@@ -131,25 +133,42 @@
         <p class="eyebrow">THE MORNING RAVEN · ARCHIVED DISPATCH</p><div id="dawn-pages"></div>
       </dialog>
       <aside id="castle-tools" class="castle-tools" aria-label="Castle operations and camera">
-        <button id="castle-tools-toggle" class="castle-edge-toggle" type="button" aria-expanded="false" aria-label="Reveal castle controls" title="Open castle controls">‹</button>
-        <div id="castle-tools-content" class="castle-tools-content"><p class="eyebrow">LORD COMMANDER'S WATCH</p><div class="expedition">
-          <label for="stronghold">Stronghold</label>
-          <select id="stronghold"><option value="nightwatch">Castle Black · NightWatch</option><option value="test">Training Grounds · Test_repo_nightwatch</option></select>
-          <div id="night-clock"><span id="night-phase">The Long Night</span><progress aria-label="Dusk to dawn" id="sky-progress" max="1" value="0"></progress></div>
-          <div class="viewpoints"><button data-direct="spectator">Spectator</button><button data-direct="ranger">Follow ranger</button></div>
-          <button id="replay-here">Replay selected patrol ▶</button>
-          <div class="viewpoints"><button id="map-open">Living war map</button><button id="records-open">Hall of Records</button></div>
-          <select id="render-tier" aria-label="Graphics quality"><option value="auto">Graphics · Adaptive</option><option value="high">Graphics · Cinematic</option><option value="medium">Graphics · Balanced</option><option value="low">Graphics · Performance</option></select>
-          <small id="render-status"></small>
-          <div class="viewpoints"><button data-viewpoint="survey">Survey</button><button data-viewpoint="first">First person</button><button data-viewpoint="third">Third person</button></div>
-          <small>WASD to walk · Shift to run · Drag to look · V for camera · E to interact · Esc to survey. Find the lift and ladder northeast behind the Forge.</small>
-          <select id="roster" aria-label="Inspect a sworn agent"><option value="">Inspect an agent…</option><option value="scout">Ranger · Scout</option><option value="plan">Steward · Plan</option><option value="build">Smith · Build</option><option value="verify">Sentinel · Verify</option><option value="report">Maester · Report</option></select>
-          <button id="morning-open">Morning briefing ↗</button>
-        </div><button type="button" id="castle-markers" class="quiet" aria-pressed="false">Show station markers</button></div>
+        <button id="castle-tools-toggle" class="castle-edge-toggle" type="button" aria-expanded="false" aria-label="Castle controls" title="Open castle controls">Controls</button>
+        <div id="castle-tools-content" class="castle-tools-content">
+          <div class="expedition">
+            <label class="eyebrow" for="stronghold">Stronghold</label>
+            <select id="stronghold"><option value="nightwatch">Castle Black · NightWatch</option><option value="test">Training Grounds · Test_repo_nightwatch</option></select>
+            <div class="tool-switch" role="group" aria-label="Castle controls">
+              <button aria-controls="patrol-tools" aria-pressed="true">Patrol</button>
+              <button aria-controls="explore-tools" aria-pressed="false">Explore</button>
+              <button aria-controls="replay-tools" aria-pressed="false">Replay</button>
+            </div>
+          </div>
+          <section id="patrol-tools" class="tool-panel" aria-label="Patrol">
+            <div id="night-clock"><span id="night-phase">The Long Night</span><progress aria-label="Dusk to dawn" id="sky-progress" max="1" value="0"></progress></div>
+            <div class="expedition">
+              <select id="roster" aria-label="Inspect a sworn agent"><option value="">Inspect an agent…</option><option value="scout">Ranger · Scout</option><option value="plan">Steward · Plan</option><option value="build">Smith · Build</option><option value="verify">Sentinel · Verify</option><option value="report">Maester · Report</option></select>
+              <button id="map-open">Living war map</button>
+            </div>
+          </section>
+          <section id="explore-tools" class="tool-panel expedition" aria-label="Explore" hidden>
+            <div class="viewpoints"><button data-direct="spectator">Spectator</button><button data-direct="ranger">Follow ranger</button></div>
+            <div class="viewpoints"><button data-viewpoint="survey">Survey</button><button data-viewpoint="first">First person</button><button data-viewpoint="third">Third person</button></div>
+            <details><summary>Movement and shortcuts</summary><small>WASD to walk · Shift to run · Drag to look · V for camera · E to interact · Esc to survey. Find the lift and ladder northeast behind the Forge.</small></details>
+            <button type="button" id="castle-markers" class="quiet" aria-pressed="false">Show station markers</button>
+            <select id="render-tier" aria-label="Graphics quality"><option value="auto">Graphics · Adaptive</option><option value="high">Graphics · Cinematic</option><option value="medium">Graphics · Balanced</option><option value="low">Graphics · Performance</option></select>
+            <small id="render-status"></small>
+          </section>
+          <section id="replay-tools" class="tool-panel expedition" aria-label="Replay" hidden>
+            <button id="replay-here">Replay selected patrol ▶</button>
+            <button id="records-open">Hall of Records</button>
+            <button id="morning-open">Morning briefing ↗</button>
+          </section>
+        </div>
       </aside>
       <div id="operations" class="command-dock">
-        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" class="quiet" id="replay-ravens" disabled>Replay ravens</button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>
-      <div class="intro-actions" id="patrol-controls" hidden><div class="run-select-header"><label class="select-label" for="patrol-target">Patrol repository</label><select id="patrol-target" class="target-select"><option value="nightwatch">NightWatch</option><option value="test">Training grounds</option></select></div><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
+        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" class="quiet" id="replay-ravens" disabled>Replay ravens</button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Select run or start patrol <span aria-hidden="true">⌄</span></button>
+      <div class="intro-actions" id="patrol-controls" hidden><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Inspect only</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Live patrol <span aria-hidden="true">↗</span></button></div><small>Inspection is read-only. Live patrol uses model quota.</small><p id="action-status" class="action-status" role="status"></p></div>
 
       </div>
     <section id="fortress" class="command-map" aria-label="Interactive operational fortress map">
@@ -295,7 +314,7 @@
       </section>
       <section id="training-panel" class="panel training-panel">
         <div class="evidence-hero training-hero"><p class="eyebrow">RANGER SUPPLY LEDGER</p><h2>Training Grounds</h2><p id="training-summary">Awaiting a real repository inspection</p></div>
-        <div class="evidence-content"><div class="scroll-actions"><button id="training-inspect" class="primary" type="button">Send a ranger</button><button id="training-latest" class="secondary" type="button" disabled>Inspect latest record</button><a class="operation-link" href="https://github.com/orpheusdark/Test_repo_nightwatch/issues" target="_blank" rel="noopener noreferrer">Open GitHub issue board ↗</a></div><div id="training-findings" class="threat-detail"></div></div>
+        <div class="evidence-content"><div class="scroll-actions"><button id="training-inspect" class="primary" type="button">Inspect only</button><button id="training-latest" class="secondary" type="button" disabled>Inspect latest record</button><a class="operation-link" href="https://github.com/orpheusdark/Test_repo_nightwatch/issues" target="_blank" rel="noopener noreferrer">Open GitHub issue board ↗</a></div><div id="training-findings" class="threat-detail"></div></div>
       </section>
     </div>
     <footer><span>NightWatch</span><span>Omega orchestration · Tirion repairs · SonarQube verification</span><a href="https://github.com/orpheusdark/NightWatch" target="_blank" rel="noopener noreferrer">GitHub ↗</a></footer>

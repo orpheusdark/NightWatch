@@ -455,9 +455,11 @@ function startScene() {
     const dt=Math.min(.05,(now-last)/1000);last=now;
     if(document.hidden||host.offsetParent===null||!document.getElementById('opening-seal').hidden){requestAnimationFrame(animate);return;}
     const t=now/1000;
-    if(!explorer.playing())controls.update(dt);
+
     explorer.update(dt,t);
     const shot=cinema.frame(dt,now);
+    // A directed shot must retain its previous pose, including when paused.
+    if(!shot.watching&&!explorer.playing())controls.update(dt);
     for(const path of paths)path.line.visible=!explorer.playing()&&!shot.watching;
     const localRoom=explorer.playing()?explorer.indoors():controls.inRoom();
     const indoors=shot.watching?shot.inside:localRoom;
@@ -490,6 +492,7 @@ function startScene() {
       snowGeo.attributes.position.needsUpdate=true;
     }
     animateBeacon(t);animateRaven(now,t);draw(now,shot.phase,indoors,training);
+    if(!renderer.getContext().isContextLost())replayFrame(now);
     requestAnimationFrame(animate);
   }
   document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>{
@@ -541,8 +544,20 @@ function startScene() {
   return {update:updateStates,focus,dispatch,cancelFlights,travel,endTravel:()=>{portal.visible=false;},descend:controls.descend,setSignal:lit=>{signalLit=lit;}};
 }
 
+function replayFrame(now){
+  if(document.body.dataset.replay==='true'){
+    document.dispatchEvent(new CustomEvent('watch:rendered',{detail:now}));
+  }
+}
 const controller=startScene();
-if(!controller){document.querySelector('.camera-controls').hidden=true;document.getElementById('camera-mode').textContent='Panorama fallback';}
+if(!controller){
+  document.querySelector('.camera-controls').hidden=true;
+  document.getElementById('camera-mode').textContent='Panorama fallback';
+  requestAnimationFrame(function panorama(now){
+    if(!document.hidden&&host.offsetParent!==null)replayFrame(now);
+    requestAnimationFrame(panorama);
+  });
+}
 document.addEventListener('nightwatch:map-state',event=>{stageStates=event.detail.states;controller?.update(stageStates);});
 document.addEventListener('nightwatch:focus',event=>controller?.focus(event.detail.stage));
 document.getElementById('reset-map').addEventListener('click',()=>controller?.focus(null));

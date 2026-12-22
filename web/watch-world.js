@@ -208,7 +208,7 @@ export function createWatchWorld({scene,camera,nodes,explorer,controls,canvas,re
     $('cinema-time').textContent=phase+' · '+clock.label;
     $('cinema-inspect').disabled = !stage;
     $('cinema-pause').hidden = !cursor;
-    $('cinema-pause').textContent=cursor?.playing?'Pause':'Resume';
+    $('cinema-pause').textContent=$('director-playpause').textContent;
     $('cinema-replay').hidden=Boolean(cursor||stage||!run?.events?.length);
     $('replay-here').disabled = !run?.events?.length;
     for(const b of document.querySelectorAll('[data-direct]'))b.setAttribute('aria-pressed',String(mode===b.dataset.direct));

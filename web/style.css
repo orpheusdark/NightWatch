@@ -965,3 +965,31 @@ body[data-route=castle]:has(#fortress-scene.inside-shot) .wall-weather{visibilit
   #territories button{gap:4px}
   #territories button::before{font-size:22px}
 }
+/* Keep the two task rails legible without covering the courtyard. */
+body[data-route="castle"] .castle-edge-toggle {
+  writing-mode:vertical-rl;font:600 11px/1 Manrope,sans-serif;
+  letter-spacing:.09em;text-transform:uppercase;height:108px;background:#101f2ce6;
+}
+body[data-route="castle"] .navigation {overflow:hidden;flex-wrap:nowrap;gap:12px;padding-block:16px;}
+body[data-route="castle"] .realm-nav {flex-flow:column nowrap;justify-content:flex-start;min-height:0;overflow-y:auto;overflow-x:hidden;}
+body[data-route="castle"] .realm-nav > * {flex-shrink:0;}
+body[data-route="castle"] .compass-wrap {align-self:stretch;}
+body[data-route="castle"] .compass-button {display:none;}
+body[data-route="castle"] .navigation .compass-menu a {letter-spacing:0;font-size:13px;}
+body[data-route="castle"] .navigation .brand,body[data-route="castle"] .nav-right {flex:none;}
+body[data-route="castle"] .navigation .realm-nav > a {padding-block:8px;}
+@media(max-height:500px){body[data-route="castle"] .navigation .brand {display:none;}}
+
+body[data-route="castle"] .compass-menu {max-height:none;overflow:visible;}
+.navigation .compass-menu .eyebrow {font-size:10px;padding:10px 6px 3px;color:var(--gold);}
+.navigation .compass-menu a {font-size:13px;line-height:1.35;padding:9px 6px;}
+.navigation .compass-menu a small {font-size:11px;}
+.castle-tools-content > * {flex:none;}
+.tool-switch {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+.tool-panel {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);}
+.tool-panel summary {cursor:pointer;color:#ecd099;padding-block:5px;}
+.tool-panel .expedition {min-width:0;}
+.castle-tools #command-toggle {width:100%;font-size:13px;padding:11px;border-color:#bd9964;color:#f4d7ab;}
+.castle-tools .command-dock .intro-actions {font-size:12px;line-height:1.5;}
+.castle-tools .status-strip small,.castle-tools .status-strip p,.castle-tools .stage-rail button {font-size:11px;}
+.castle-tools:focus-within,.castle-tools.rail-open {z-index:31;}

@@ -54,17 +54,10 @@ export function bindDispatch(onRecord){
     if(e.target.value)document.dispatchEvent(new CustomEvent('watch:inspect',{detail:e.target.value}));
     e.target.value='';
   };
-  realm.onchange=()=>{
-    const target=realm.value;
-    if(document.body.dataset.replay)$('director-stop').click();
-    $('patrol-target').value=target;
-    $('patrol-target').dispatchEvent(new Event('change'));
-  };
   document.addEventListener('nightwatch:map-state',e=>{states=e.detail.states;paint();});
   document.addEventListener('nightwatch:evidence',e=>{
     runs=e.detail.data.runs;
     run=e.detail.run;
-    realm.value=run?(run.repository==='orpheusdark/Test_repo_nightwatch'?'test':'nightwatch'):$('patrol-target').value;
     document.querySelector('#operations h1').textContent=realm.value==='test'?'Training Grounds':'Castle Black';
     onRecord(realm.value,run);paint();
   });

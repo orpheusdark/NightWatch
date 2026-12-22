@@ -375,12 +375,19 @@ function renderHandover(run) {
 function render() {
   const { runs, shifts } = snapshot;
   if (requestedRun && runs.some(run => run.id === requestedRun)) { selectedRun = requestedRun; requestedRun = null; followWatch = false; }
-  if (followWatch) selectedRun = runs.find(item => isTestRun(item) === (document.getElementById('patrol-target').value === 'test'))?.id ?? null;
+  if (followWatch) selectedRun = runs.find(item => isTestRun(item) === (document.getElementById('stronghold').value === 'test'))?.id ?? null;
   const run = currentRun();
   selectedRun = run?.id ?? null;
+  if (run) {
+    const targetId = isTestRun(run) ? 'test' : 'nightwatch';
+    if ($('stronghold').value !== targetId) {
+      $('stronghold').value = targetId;
+      updatePatrolTarget();
+    }
+  }
   $('follow-watch').setAttribute('aria-pressed', String(followWatch));
   $('follow-watch').textContent = followWatch ? 'Following latest' : 'Follow latest';
-  const target=run??{repository:$('patrol-target').value==='test'?'orpheusdark/Test_repo_nightwatch':'orpheusdark/NightWatch'};
+  const target=run??{repository:$('stronghold').value==='test'?'orpheusdark/Test_repo_nightwatch':'orpheusdark/NightWatch'};
   const measured = runs.find(item => isTestRun(item) === isTestRun(target) && item.mainGate && item.mainGate !== 'unknown');
   const project = sonarProject(target);
   $('gate-link-main').href = 'https://sonarcloud.io/project/overview?id=' + project;
@@ -434,7 +441,7 @@ async function startOperation(live) {
   const controls = [$('run-live'), $('run-inspection')]; controls.forEach(button => { button.disabled = true; });
   $('action-status').textContent = live ? 'Mustering the Watch…' : 'Sending the Ranger…';
   try {
-    const response = await fetch('/api/patrols', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: live ? 'live' : 'inspection', target: $('patrol-target').value }) });
+    const response = await fetch('/api/patrols', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: live ? 'live' : 'inspection', target: $('stronghold').value }) });
     const receipt = await response.json();
     if (!response.ok) throw new Error(receipt.error || 'The patrol could not start');
     requestedRun = receipt.id;
@@ -446,11 +453,12 @@ async function startOperation(live) {
 }
 
 function updatePatrolTarget() {
-  const testRealm = $('patrol-target').value === 'test';
+  const testRealm = $('stronghold').value === 'test';
   $('run-live').disabled = testRealm;
   $('run-live').title = testRealm ? 'Training grounds currently support a read-only inspection' : 'Start a live Omega patrol with the configured model';
 }
-$('patrol-target').addEventListener('change', () => {
+$('stronghold').addEventListener('change', () => {
+  if (document.body.dataset.replay) $('director-stop').click();
   updatePatrolTarget();
   followWatch=true;
   render();
