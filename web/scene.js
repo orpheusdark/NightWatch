@@ -1,3 +1,4 @@
+import {HDRLoader} from '/addons/loaders/HDRLoader.js';
 import {makeRanger} from '/ranger.js';
 import {createExplorer} from '/exploration.js';
 import {bindDispatch} from '/dispatch.js';
@@ -50,7 +51,7 @@ function flameTexture() {
 
 function createCamera(camera, canvas) {
   const target=vector(0,7,-5), desiredTarget=target.clone();
-  const initial=new THREE.Spherical(64,1.16,.30);
+  const initial=new THREE.Spherical(56,1.32,.37);
   const spherical=initial.clone(), desired=initial.clone();
   const points=new Map(), keys=new Set();
   let flight=false, flightRate=2.7, room=null;
@@ -61,7 +62,7 @@ function createCamera(camera, canvas) {
     desiredTarget.copy(position);desired.radius=radius;desired.phi=phi;desired.theta=theta;flight=true;flightRate=2.7;
     if(motionPreference.matches){target.copy(desiredTarget);spherical.copy(desired);}
   }
-  function reset(){frame(vector(0,7,-5),64,1.16,.30);}
+  function reset(){frame(vector(0,7,-5),56,1.32,.37);}
   function pan(dx,dy) {
     const scale=desired.radius*.0016;
     desiredTarget.x+=(-Math.cos(desired.theta)*dx-Math.sin(desired.theta)*dy)*scale;
@@ -194,10 +195,45 @@ function startScene() {
     if(fortress.children[0]===keeps.get(id))return;
     fortress.clear().add(keeps.get(id));
     renderer.shadowMap.needsUpdate=true;
-    scene.background.setHex(id==='test'?0x805c50:0x364857);
+    if(scene.background.isColor)scene.background.setHex(id==='test'?0x805c50:0x364857);
     scene.fog.color.setHex(id==='test'?0x94796b:0x536b7e);
   }
   showKeep('nightwatch');
+  new HDRLoader().load('/assets/winter.hdr',sky=>{
+    sky.mapping=THREE.EquirectangularReflectionMapping;
+    scene.environment=sky;
+    // Keep the photographed ground out of aerial views. Blend the upper sky into distant haze.
+    const skyMaterial=new THREE.ShaderMaterial({
+      side:THREE.BackSide,depthWrite:false,
+      uniforms:{winter:{value:sky},haze:{value:scene.fog.color}},
+      vertexShader:`varying vec3 bearing;
+        void main(){
+          bearing=position;
+          gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+        }`,
+      fragmentShader:`uniform sampler2D winter;
+        uniform vec3 haze;
+        varying vec3 bearing;
+        void main(){
+          vec3 d=normalize(bearing);
+          float y=clamp(d.y,0.,1.);
+          vec2 uv=vec2(atan(d.z,d.x)*.15915494+.667, .535+.46*asin(y)*.63662);
+          vec3 cloud=texture2D(winter,uv).rgb*vec3(.095,.14,.225);
+          vec3 light=mix(haze*.76,cloud,smoothstep(-.06,.23,d.y));
+          vec3 moon=normalize(vec3(-.34,.36,-.9));
+          float disc=length(d-moon);
+          light+=vec3(.6,.8,1.)*(.16*exp(-disc*8.)+1.6*(1.-smoothstep(.018,.02,disc)));
+          gl_FragColor=vec4(light,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(225,48,32),skyMaterial);
+    dome.frustumCulled=false;dome.renderOrder=-1;
+    scene.add(dome);
+    scene.environmentIntensity=.36;
+    scene.environmentRotation.y=1.05;
+  });
   for(const [x,y,z,intensity] of [[-4,3,-4,23],[18,2,7,25],[-17,2,8,23],[0,3,15,19],[0,2,-13,7],[0,2.4,-10.5,6],[18,2,.7,8],[19.9,2.2,4,5],[-11,2,.5,5],[-8.9,2.1,1.5,4]]){
     const lantern=new THREE.PointLight(0xff9f4d,intensity,12,2);lantern.position.set(x,y,z);scene.add(lantern);
   }
@@ -338,7 +374,11 @@ function startScene() {
           worker.group.rotation.y=Math.sign(Math.cos(t*1.7))*Math.PI/2;
         }
       }
-      worker.pose(action,t);
+      worker.pose(action,motionPreference.matches?0:t);
+      if(node.group.userData.costume!==worker.group.userData.costume){
+        node.group.userData.costume=worker.group.userData.costume;
+        host.dataset.armoured=String(nodes.filter(n=>n.worker.group.userData.costume).length);
+      }
       if(active&&!motionPreference.matches){node.ring.scale.setScalar(1+.23*Math.sin(t*3.2));node.orb.rotation.y=t*.9;}
       else node.ring.scale.setScalar(1);
       projected.copy(node.group.position).project(camera);
@@ -349,6 +389,31 @@ function startScene() {
         pin.style.left=(projected.x*.5+.5)*width+'px';pin.style.top=(.5-projected.y*.5)*height+'px';
       }
     }
+  }
+  const smith=nodes.find(n=>n.stage==='build');
+  const sparks=new THREE.BufferGeometry();
+  const embers=new THREE.BufferAttribute(new Float32Array(36*3),3);
+  sparks.setAttribute('position',embers);
+  const shower=new THREE.Points(sparks,new THREE.PointsMaterial({
+    color:0xffb553,size:.028,toneMapped:false,blending:THREE.AdditiveBlending,transparent:true
+  }));
+  shower.position.set(16.5,1.31,3.2);shower.frustumCulled=false;
+  const flare=new THREE.PointLight(0xff7a28,0,4);
+  flare.position.copy(shower.position);flare.position.y+=.23;
+  scene.add(shower,flare);
+  function strike(t,enabled){
+    shower.visible=enabled&&!motionPreference.matches;
+    flare.intensity=enabled?2:0;
+    if(!shower.visible)return;
+    const age=t%0.78;
+    flare.intensity+=7*Math.exp(-age*11);
+    for(let i=0;i<embers.count;i++){
+      const angle=i*2.4;
+      const radius=age*(.44+(i%7)*.32);
+      const height=age*(1.7+i%5*.35)-4.91*age*age;
+      embers.setXYZ(i,Math.sin(angle)*radius,height,Math.cos(angle)*radius);
+    }
+    embers.needsUpdate=true;
   }
   function animateBeacon(t){
     for(const {group,sparks} of beacons){
@@ -381,13 +446,16 @@ function startScene() {
     for(const path of paths)path.line.visible=!explorer.playing();
     const indoors = explorer.playing() ? explorer.indoors() : controls.inRoom();
     snow.visible = !indoors;
+    scene.environmentIntensity=indoors?.16:.36;
+    renderer.toneMappingExposure=indoors?1.36:1.09;
+    const striking=smith.state==='active'||(smith.state==='completed'&&now<smith.checkpointUntil);
+    strike(t,striking);
     if(now-lastSound>85){
       lastSound=now;
-      const forge=nodes.find(n=>n.stage==='build');
       document.dispatchEvent(new CustomEvent('watch:sound',{detail:{
         position:camera.position,forward:camera.getWorldDirection(vector(0,0,0)),
         indoor:!snow.visible,raven:raven.bird.visible?raven.bird.position:null,
-        striking:forge.state==='active'||now<forge.checkpointUntil
+        striking
       }}));
     }
     if(portal.visible){
@@ -398,8 +466,9 @@ function startScene() {
     animateWorkers(now,t);
     if(!motionPreference.matches){
       for(const path of paths)if(path.signal.visible)path.signal.position.copy(path.curve.getPoint((t*.24)%1));
+      const wind=.38+3.8*Math.pow(Math.max(0,Math.sin(t*.33)),6);
       for(let i=0;i<snowCount;i++){
-        snowPositions[i*3]+=dt*.22;snowPositions[i*3+1]-=dt*.8;
+        snowPositions[i*3]+=dt*wind;snowPositions[i*3+1]-=dt*.8;
         if(snowPositions[i*3+1]<0)snowPositions[i*3+1]=44;
         if(snowPositions[i*3]>75)snowPositions[i*3]=-75;
       }

@@ -91,3 +91,9 @@ See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/INTEGRATIONS.md](doc
 - [ ] Include SonarQube link and sponsor feedback in submission.
 
 **Safety:** Default to dry-run; never auto-merge. A PR is for human approval, and failing/unknown tests or quality gates block promotion.
+
+### Character and environment credits
+
+The three rigged characters [Black Knight, Knight Commander and Plate Armour Knight by vinish.dev](https://vinish.dev/free-3d-models/knights) are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NightWatch adjusts materials, hides selected equipment and retargets the rigs at runtime. These assets retain their original licenses. The winter sky and reflections use [Snow Field 2 from Poly Haven](https://polyhaven.com/a/snow_field_2) under CC0.
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. NightWatch uses Bruce Hahne’s [CMU BVH conversion](https://github.com/una-dinosauria/cmu-mocap), clips 07_01, 09_01, 13_33, 02_07, 62_07 and 79_31. The captures cover walking, running, ladder climbing, swordplay, hammering and chalkboard writing. We adapted the last two to the anvil and desk. To rebuild the compact direction tracks, put the six BVH files in one folder and run `node scripts/bake-motion.mjs path/to/folder`. Normal playback only needs the bundled files. Original procedural rigs remain available during loading and on asset failure.

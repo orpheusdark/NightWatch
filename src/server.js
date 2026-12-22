@@ -14,6 +14,17 @@ const web = join(repo, 'web');
 const modules = join(repo, 'node_modules');
 const vendor = join(modules, 'three', 'build');
 const assets = {
+  '/motion.js': [join(web, 'motion.js'), 'text/javascript'],
+  '/performance.js': [join(web, 'performance.js'), 'text/javascript'],
+  '/assets/black-knight.glb': [join(web, 'assets', 'black-knight.glb'), 'model/gltf-binary'],
+  '/assets/knight-commander.glb': [join(web, 'assets', 'knight-commander.glb'), 'model/gltf-binary'],
+  '/assets/plate-armour-knight.glb': [join(web, 'assets', 'plate-armour-knight.glb'), 'model/gltf-binary'],
+  '/assets/winter.hdr': [join(web, 'assets', 'winter.hdr'), 'application/octet-stream'],
+  '/assets/motion.json': [join(web, 'assets', 'motion.json'), 'application/json'],
+  '/addons/loaders/GLTFLoader.js': [join(modules, 'three', 'examples', 'jsm', 'loaders/GLTFLoader.js'), 'text/javascript'],
+  '/addons/loaders/HDRLoader.js': [join(modules, 'three', 'examples', 'jsm', 'loaders/HDRLoader.js'), 'text/javascript'],
+  '/addons/utils/SkeletonUtils.js': [join(modules, 'three', 'examples', 'jsm', 'utils/SkeletonUtils.js'), 'text/javascript'],
+  '/addons/utils/BufferGeometryUtils.js': [join(modules, 'three', 'examples', 'jsm', 'utils/BufferGeometryUtils.js'), 'text/javascript'],
   '/': [join(web, 'index.html'), 'text/html; charset=utf-8'],
   '/style.css': [join(web, 'style.css'), 'text/css'],
   '/watch-evidence.js': [join(web, 'watch-evidence.js'), 'text/javascript'],
@@ -193,7 +204,7 @@ async function startPatrol(req, res, port) {
 
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob:; connect-src 'self' blob:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'");
   res.setHeader('Cache-Control', 'no-store');
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
@@ -224,6 +235,10 @@ const server = createServer(async (req, res) => {
     if (!Object.hasOwn(assets, path)) { res.writeHead(404); return res.end('Not found'); }
     const [file, type] = assets[path];
     res.setHeader('Content-Type', type);
+    if(path.startsWith('/addons/')){
+      const addon=await readFile(file,'utf8');
+      return res.end(addon.replaceAll("from 'three'", "from '/vendor/three.module.js'"));
+    }
     res.end(await readFile(file));
   } catch {
     json(res, 500, { error: 'The local Watch runtime could not complete the request.' });

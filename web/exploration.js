@@ -214,7 +214,10 @@ export function createExplorer(scene,camera,canvas,nodes,fortress){
     const walking=!ride&&move(dt);
     avatar.group.rotation.y=yaw+Math.PI;
     avatar.group.visible=mode==='third';
-    avatar.pose(ride&&!ride.lift?'climb':walking?'walk':'rest',t);
+    let gait='rest';
+    if(walking)gait=keys.has('ShiftLeft')||keys.has('ShiftRight')?'run':'walk';
+    if(ride&&!ride.lift)gait='climb';
+    avatar.pose(gait,t);
     follow();
     const near=ride?null:nearest();
     let label=near?'E · '+near.label:'WASD · Drag to look';

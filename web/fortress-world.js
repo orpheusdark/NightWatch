@@ -237,6 +237,10 @@ export function createFortress(scene,training=false) {
   }
   function windowFront(x,y,z,side=1) {
     block(trim,x,y,z, .73,1.38,.16);
+    for(const edge of [-1,1])block(wood,x+edge*.39,y,z+side*.14,.095,1.52,.16);
+    block(wood,x,y+.74,z+side*.14,1.08,.17,.29);
+    block(snow,x,y+.85,z+side*.14,1.12,.07,.32);
+    for(const edge of [-1,1])block(iron,x+edge*.15,y,z+side*.19,.024,1.08,.04);
     block(glow,x,y,z+side*.1,.49,1.04,.12);
     block(iron,x,y,z+side*.18,.065,1.14,.09);
     block(iron,x,y,z+side*.18,.55,.075,.09);
@@ -255,6 +259,15 @@ export function createFortress(scene,training=false) {
       block(stone,x+sideX*w*.5,h*.51,z+sideZ*d*.5,.42,h*.94,.42);
       block(trim,x+sideX*w*.5,h-.8,z+sideZ*d*.5,.63,.25,.63);
     }
+    for(const side of [-1,1]){
+      for(let u=-w/2+.35;u<w/2;u+=.82){
+        block(wood,x+u,h-.52,z+side*(d/2+.19),.22,.82,.47);
+        block(iron,x+u,h-.71,z+side*(d/2+.44),.25,.09,.07);
+      }
+      for(let y=1.35;y<h-1.1;y+=1.4){
+        block(stone,x+side*w/2,y,z+d/2,.67,.32,.57);
+      }
+    }
     door(x,z+d/2+.08,1.25,2.1);
     for(let y=2.6;y<h-1;y+=3.1){
       windowFront(x,y,z+d/2+.02);
@@ -265,6 +278,7 @@ export function createFortress(scene,training=false) {
     block(snow,x,h+.25,z,w+.66,.15,d+.66);
     battlements(x,h+.15,z,w+.35,d+.35);
   }
+  const frostTrim=material(0xbad9e9,.28,.12);
   function gable(x,z,w,d,h,room=false) {
     if(room) {
       const thickness=.38, opening=1.8;
@@ -296,6 +310,31 @@ export function createFortress(scene,training=false) {
       windowFront(x+dx,h*.58,z-d/2-.1,-1);
     }
     if(!room)door(x,z+d/2+.09,1.3,2.1);
+    const front=z+d/2;
+    if(room){
+      for(const side of [-1,1]){
+        block(wood,x+side*1.065,1.43,front+.24,.26,2.86,.36);
+        block(stone,x+side*1.065,.29,front+.25,.39,.58,.46);
+        for(const y of [.65,2.23])block(iron,x+side*1.065,y,front+.24,.29,.11,.4);
+        block(wood,x+side*1.32,2.81,front+.61,.19,.23,1.63);
+        block(wood,x+side*1.32,2.46,front+.29,.19,.76,.24);
+      }
+      block(wood,x,2.96,front+.65,3.45,.17,1.68);
+      block(snow,x,3.09,front+.65,3.52,.12,1.73);
+      block(wood,x,2.66,front+.27,2.58,.24,.34);
+      for(let i=-1.55;i<=1.55;i+=.19){
+        const length=range(.06,.39);
+        block(frostTrim,x+i,2.91-length/2,front+1.43,.037,length,.049);
+      }
+    }
+    for(let u=-w/2+.2;u<w/2;u+=.46){
+      const rise=(w/2-Math.abs(u))*.68;
+      block(wood,x+u,h+rise*.48,front+.15,.092,Math.max(.13,rise),.14);
+    }
+    for(let u=-w/2+.25;u<w/2;u+=.36){
+      const icicle=range(.05,.48);
+      block(frostTrim,x+u,h+Math.max(0,w/2-Math.abs(u))*.68-icicle*.5,front+.46,.042,icicle,.055);
+    }
     for(const side of [-1,1]){
       block(wood,x+side*(w/2-.28),h*.55,z+d/2+.21,.18,h*.82,.18);
       block(trim,x+side*(w/2-.25),.65,z+d/2+.15,.48,1.28,.28);
@@ -496,20 +535,45 @@ export function createFortress(scene,training=false) {
     cylinder(iron,x,2.23,z,.23,.12,.28,8);
     cylinder(glow,x,2.43,z,.10,.17,.32,8);
   }
+  // Split firewood and iron-bound supply casks beside the inhabited buildings.
+  for(const [x,z] of [[-3.84,-5.25],[20.82,6.83],[-12.98,4.18],[-19,3.13]]){
+    for(let row=0;row<4;row++){
+      for(let i=0;i<5-row;i++){
+        const log=cylinder(wood,x+(i+row*.5-2)*.22,.12+row*.195,z,.106,.1,.84,8);
+        log.rotation.x=Math.PI*.5;
+      }
+    }
+    block(snow,x,.825,z,.47,.06,.83);
+    const bx=x+.99;
+    cylinder(wood,bx,.44,z,.34,.36,.88,14);
+    for(const y of [.14,.67,.82])cylinder(iron,bx,y,z,.36,.367,.054,14);
+    cylinder(snow,bx,.9,z,.31,.34,.054,14);
+  }
   // The memory tree is a solid branching model with pale bark and red leaves.
   const base=new THREE.Vector3(-16,0,9),fork=new THREE.Vector3(-16,4.3,9);
   branch(base,fork,.57,.34,bark);
-  const leaves=material(0x793c40),pale=material(0xbab3a9);
+  const pale=material(0xbab3a9);
+  const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),material(0x983941),1600);
+  const sprig=new THREE.Object3D();let leafIndex=0;
+  const autumn=new THREE.Color();
   for(let i=0;i<10;i++){
     const angle=i*Math.PI*2/10+range(-.18,.18);
     const middle=fork.clone().add(new THREE.Vector3(Math.cos(angle)*1.8,range(.2,1.4),Math.sin(angle)*1.8));
     const tip=middle.clone().add(new THREE.Vector3(Math.cos(angle)*1.75,range(.7,1.5),Math.sin(angle)*1.75));
     branch(fork,middle,.22,.12,pale);branch(middle,tip,.12,.035,pale);
-    for(let j=0;j<5;j++){
-      const leaf=add(new THREE.IcosahedronGeometry(range(.42,.86),1),leaves,tip.x+range(-.7,.7),tip.y+range(-.35,.7),tip.z+range(-.7,.7));
-      leaf.scale.y=.52;
+    for(let j=0;j<8;j++){
+      const bud=tip.clone().add(new THREE.Vector3(range(-1.14,1.14),range(-.46,.98),range(-1.14,1.14)));
+      branch(tip,bud,.048,.014,pale);
+      for(let k=0;k<20;k++){
+        sprig.position.set(bud.x+range(-.48,.48),bud.y+range(-.3,.4),bud.z+range(-.48,.48));
+        sprig.rotation.set(range(-.75,.75),range(-3,3),range(-.4,.4));
+        sprig.scale.set(range(.08,.28),.036,range(.11,.32));sprig.updateMatrix();
+        crown.setMatrixAt(leafIndex,sprig.matrix);
+        crown.setColorAt(leafIndex++,autumn.setScalar(range(.46,1.36)));
+      }
     }
   }
+  crown.castShadow=true;scene.add(crown);
   for(let i=0;i<12;i++){
     const angle=i*Math.PI/6, x=-16+Math.cos(angle)*2.4,z=9+Math.sin(angle)*2.4;
     block(stone,x,.2,z,.74,.38,.7,angle);
@@ -525,7 +589,7 @@ export function createFortress(scene,training=false) {
     const matrix=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion(),new THREE.Vector3(radius,height,radius));
     forestParts[index].matrices.push(matrix);
   }
-  for(let i=0;i<85;i++){
+  for(let i=0;i<360;i++){
     const x=range(-93,93),z=range(-82,67);
     if(Math.abs(x)<31&&z>-31&&z<24)continue;
     const y=terrainHeight(x,z),h=range(2.7,6.4);

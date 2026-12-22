@@ -137,5 +137,11 @@ export function makeRanger(role) {
     weapon.visible=!moving;
   }
   pose('rest',0);
-  return {group,pose};
+  let perform=pose;
+  if(typeof document!=='undefined'&&document.createElement){
+    import('/performance.js').then(({dress})=>dress(group,role,tool))
+      .then(play=>{perform=play;})
+      .catch(error=>console.warn('Armour unavailable, using local joint rig',error));
+  }
+  return {group,pose:(action,t)=>perform(action,t)};
 }
