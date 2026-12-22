@@ -1,4 +1,4 @@
-// Usage: node scripts/bake-motion.mjs <directory of the six CMU BVH files>
+// Usage: put the six CMU BVH files in motion-source/ and run node scripts/bake-motion.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {AnimationMixer,Vector3} from 'three';
@@ -10,7 +10,7 @@ const cuts={
   forge:['62_07',2.5,4.65],write:['79_31',1.18,2.4]
 };
 function bake([id,start,length]){
-  const raw=readFileSync(join(process.argv[2],id+'.bvh'),'utf8');
+  const raw=readFileSync(join('motion-source',id+'.bvh'),'utf8');
   const {skeleton,clip}=new BVHLoader().parse(raw);
   const mixer=new AnimationMixer(skeleton.bones[0]);
   mixer.clipAction(clip).play();
