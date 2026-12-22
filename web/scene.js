@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { createFortress, stations } from '/fortress-world.js';
+import { createFortress, stations, interiors } from '/fortress-world.js';
 
 const host = document.getElementById('fortress-scene');
 const mount = document.getElementById('map-render');
@@ -12,7 +12,7 @@ const makeMaterial = (color, roughness = .8, metalness = 0) => new THREE.MeshSta
 const vector = (x,y,z) => new THREE.Vector3(x,y,z);
 const clamp = THREE.MathUtils.clamp;
 
-function makeRanger() {
+function makeRanger(role) {
   const group = new THREE.Group();
   const cloth = makeMaterial(0x202a33), leather = makeMaterial(0x463b34), iron = makeMaterial(0x9ca7b0,.4,.7);
   const lanternMat = new THREE.MeshStandardMaterial({color:0xffcf85,emissive:0xffa340,emissiveIntensity:2.2});
@@ -20,11 +20,15 @@ function makeRanger() {
     const mesh = new THREE.Mesh(geometry,material);
     mesh.position.set(x,y,z); mesh.castShadow = true; parent.add(mesh); return mesh;
   }
-  const cloak = part(new THREE.ConeGeometry(.37,1.2,11),cloth,0,.84,-.08);
-  cloak.scale.z=.67;
-  part(new THREE.CapsuleGeometry(.16,.17,4,10),leather,0,1.42,.02);
-  part(new THREE.SphereGeometry(.225,13,9),cloth,0,1.6,-.025);
-  part(new THREE.BoxGeometry(.36,.10,.27),leather,0,.84,.04);
+  const cloakProfile=[new THREE.Vector2(.29,0),new THREE.Vector2(.39,.10),new THREE.Vector2(.32,.64),new THREE.Vector2(.32,.93),new THREE.Vector2(.22,1.15),new THREE.Vector2(.12,1.24)];
+  const cloak=part(new THREE.LatheGeometry(cloakProfile,20),cloth,0,.30,-.04);
+  cloak.scale.z=.72;
+  const shoulder=part(new THREE.SphereGeometry(.30,15,10),cloth,0,1.36,-.05);
+  shoulder.scale.set(1.24,.68,.84);
+  part(new THREE.CapsuleGeometry(.115,.13,4,10),leather,0,1.50,.075);
+  const hood=part(new THREE.SphereGeometry(.22,16,12,0,Math.PI*2,0,Math.PI*.83),cloth,0,1.63,-.025);hood.scale.z=.88;
+  part(new THREE.BoxGeometry(.34,.09,.27),leather,0,.86,.04);
+  part(new THREE.BoxGeometry(.12,.10,.07),iron,0,.86,.19);
   const legs = [-1,1].map(side => {
     const joint=new THREE.Group();joint.position.set(side*.12,.57,0);group.add(joint);
     part(new THREE.CylinderGeometry(.095,.085,.49,8),cloth,0,-.22,0,joint);
@@ -33,6 +37,14 @@ function makeRanger() {
   });
   const arm=part(new THREE.CapsuleGeometry(.072,.38,3,8),cloth,.29,.9,.12);
   arm.rotation.z=.3;
+  if(role==='build'){
+    const hammer=part(new THREE.CylinderGeometry(.035,.035,.47,8),leather,.04,-.25,.10,arm);
+    hammer.rotation.x=Math.PI*.47;
+    part(new THREE.BoxGeometry(.19,.13,.17),iron,.04,-.29,.34,arm);
+  } else if(role==='plan'||role==='report'){
+    const quill=part(new THREE.ConeGeometry(.035,.25,6),iron,.02,-.23,.12,arm);
+    quill.rotation.x=Math.PI*.55;
+  }
   part(new THREE.BoxGeometry(.16,.20,.16),iron,.38,.67,.19);
   part(new THREE.BoxGeometry(.116,.15,.116),lanternMat,.38,.67,.19);
   part(new THREE.CylinderGeometry(.035,.035,.68,8),iron,-.29,.84,-.08);
@@ -74,24 +86,33 @@ function flameTexture() {
 }
 
 function createCamera(camera, canvas) {
-  const target=vector(0,8,-5), desiredTarget=target.clone();
-  const initial=new THREE.Spherical(83,1.08,.40);
+  const target=vector(0,7,-5), desiredTarget=target.clone();
+  const initial=new THREE.Spherical(64,1.16,.30);
   const spherical=initial.clone(), desired=initial.clone();
   const points=new Map(), keys=new Set();
-  let flight=false, flightRate=2.7;
+  let flight=false, flightRate=2.7, room=null;
   const offset=new THREE.Vector3();
 
   function frame(position, radius, phi, theta) {
+    room=null;camera.fov=47;camera.updateProjectionMatrix();
     desiredTarget.copy(position);desired.radius=radius;desired.phi=phi;desired.theta=theta;flight=true;flightRate=2.7;
     if(motionPreference.matches){target.copy(desiredTarget);spherical.copy(desired);}
   }
-  function reset(){frame(vector(0,8,-5),83,1.08,.40);}
+  function reset(){frame(vector(0,7,-5),64,1.16,.30);}
   function pan(dx,dy) {
     const scale=desired.radius*.0016;
     desiredTarget.x+=(-Math.cos(desired.theta)*dx-Math.sin(desired.theta)*dy)*scale;
     desiredTarget.z+=(Math.sin(desired.theta)*dx-Math.cos(desired.theta)*dy)*scale;
   }
   function bound() {
+    if(room) {
+      const [minX,maxX,minZ,maxZ]=room.bounds;
+      desiredTarget.x=clamp(desiredTarget.x,minX+.6,maxX-.6);
+      desiredTarget.z=clamp(desiredTarget.z,minZ+.6,maxZ-.6);
+      desiredTarget.y=clamp(desiredTarget.y,1.2,2.2);
+      desired.radius=clamp(desired.radius,.7,5.5);desired.phi=clamp(desired.phi,.6,1.55);
+      return;
+    }
     desiredTarget.x=clamp(desiredTarget.x,-55,55);desiredTarget.z=clamp(desiredTarget.z,-58,35);
     desiredTarget.y=clamp(desiredTarget.y,1,25);
     desired.radius=clamp(desired.radius,5,125);desired.phi=clamp(desired.phi,.13,1.48);
@@ -150,7 +171,14 @@ function createCamera(camera, canvas) {
     spherical.phi=THREE.MathUtils.lerp(spherical.phi,desired.phi,blend);
     spherical.theta=THREE.MathUtils.lerp(spherical.theta,desired.theta,blend);
     offset.setFromSpherical(spherical);
-    camera.position.copy(target).add(offset);camera.lookAt(target);camera.updateMatrixWorld();
+    camera.position.copy(target).add(offset);
+    if(room){const [minX,maxX,minZ,maxZ]=room.bounds;camera.position.x=clamp(camera.position.x,minX,maxX);camera.position.z=clamp(camera.position.z,minZ,maxZ);camera.position.y=clamp(camera.position.y,1.05,2.75);}
+    camera.lookAt(target);camera.updateMatrixWorld();
+  }
+  function enter(roomInfo) {
+    room=roomInfo;camera.fov=68;camera.updateProjectionMatrix();desiredTarget.set(...roomInfo.camera);target.copy(desiredTarget);
+    desired.set(roomInfo.radius,1.49,roomInfo.theta);spherical.copy(desired);
+    flight=false;
   }
   function descend(){
     if(motionPreference.matches){reset();return;}
@@ -165,7 +193,7 @@ function createCamera(camera, canvas) {
     if(action==='closer')zoom(-.24);
     if(action==='farther')zoom(.24);
   }
-  return {frame,reset,update,descend,nudge};
+  return {frame,reset,update,descend,nudge,enter,inRoom:()=>Boolean(room)};
 }
 
 function startScene() {
@@ -174,7 +202,7 @@ function startScene() {
   catch { return null; }
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   renderer.domElement.tabIndex=0;
@@ -192,8 +220,8 @@ function startScene() {
   scene.add(moon);
   const warmth=new THREE.DirectionalLight(0xffbb7d,.31);warmth.position.set(22,12,-15);scene.add(warmth);
   createFortress(scene);
-  for(const [x,y,z] of [[-4,3,-4],[18,2,7],[-17,2,8],[0,3,15]]){
-    const lantern=new THREE.PointLight(0xff9f4d,30,12,2);lantern.position.set(x,y,z);scene.add(lantern);
+  for(const [x,y,z,intensity] of [[-4,3,-4,23],[18,2,7,25],[-17,2,8,23],[0,3,15,19],[0,2,-13,7],[0,2.4,-10.5,6],[18,2,.7,8],[19.9,2.2,4,5],[-11,2,.5,5],[-8.9,2.1,1.5,4]]){
+    const lantern=new THREE.PointLight(0xff9f4d,intensity,12,2);lantern.position.set(x,y,z);scene.add(lantern);
   }
 
   const nodes=stations.map(point=>{
@@ -202,9 +230,12 @@ function startScene() {
     const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.23,1),mat);group.add(orb);
     const ringMat=new THREE.MeshBasicMaterial({color:colors.waiting,transparent:true,opacity:.75});
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.5,.035,6,32),ringMat);ring.rotation.x=Math.PI/2;group.add(ring);
-    const worker=makeRanger();worker.group.position.set(point.x,point.ground,point.z+1.6);
+    const worker=makeRanger(point.stage);
+    const room=interiors[point.stage];
+    const workerOrigin=room ? vector(room.worker[0],room.ground,room.worker[1]) : vector(point.x,point.ground,point.z+1.6);
+    worker.group.position.copy(workerOrigin);
     scene.add(group,worker.group);
-    return {...point,group,mat,orb,ring,ringMat,worker,state:'waiting',checkpointUntil:0};
+    return {...point,group,mat,orb,ring,ringMat,worker,workerOrigin,state:'waiting',checkpointUntil:0};
   });
   const paths=nodes.slice(0,-1).map((source,index)=>{
     const destination=nodes[index+1];
@@ -240,7 +271,7 @@ function startScene() {
     const curve=new THREE.QuadraticBezierCurve3(a,mid,b);
     flight={curve,started:now,duration:3500};
     if(destination.state==='completed')destination.checkpointUntil=now+flight.duration+1400;
-    if(route.replay){const center=a.clone().lerp(b,.5);center.y=19;controls.frame(center,Math.max(47,a.distanceTo(b)*1.55),.95,.30);}
+    if(route.replay&&!controls.inRoom()){const center=a.clone().lerp(b,.5);center.y=19;controls.frame(center,Math.max(47,a.distanceTo(b)*1.55),.95,.30);}
     flightReadout.textContent=(route.replay?'Recorded raven':'Live raven')+' · '+stageNames[route.from]+' → '+stageNames[route.to];
     flightReadout.hidden=false;
     raven.bird.visible=true;document.dispatchEvent(new CustomEvent('nightwatch:raven-in-flight',{detail:{route}}));
@@ -254,6 +285,13 @@ function startScene() {
   portal.visible=false;scene.add(portal);
   let portalStart=0;
   function focus(stage){
+    if(document.body.dataset.replay==='true'&&interiors[stage]){
+      transitionRoom(stage,true);
+      return;
+    }
+    clearTimeout(roomTimer);
+    host.classList.remove('entering-room');
+    document.getElementById('camera-exit-room').hidden=true;delete host.dataset.room;
     const node=nodes.find(item=>item.stage===stage);
     if(!node){controls.reset();return;}
     controls.frame(vector(node.x,Math.max(2,node.y-2),node.z),stage==='verify'?29:31,1.08,.45);
@@ -302,10 +340,13 @@ function startScene() {
       worker.group.visible=active||checkpoint;
       if(worker.group.visible){
         const pace=motionPreference.matches?0:t*1.1;
-        worker.group.position.set(node.x+Math.sin(pace)*1.2,node.ground,node.z+1.5+Math.cos(pace)*.55);
-        worker.group.rotation.y=pace+Math.PI*.3;
-        worker.legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*8+Math.PI*index)*.58;});
-        worker.arm.rotation.x=Math.sin(t*3)*.2;
+        const indoors=Boolean(interiors[node.stage]);
+        worker.group.position.copy(node.workerOrigin);
+        worker.group.position.x+=Math.sin(pace)*(indoors?.13:1.2);
+        worker.group.position.z+=Math.cos(pace)*(indoors?.07:.55);
+        worker.group.rotation.y=indoors ? (node.stage==='build'?Math.PI:Math.PI*.7) : pace+Math.PI*.3;
+        worker.legs.forEach((leg,index)=>{leg.rotation.x=indoors?0:Math.sin(t*8+Math.PI*index)*.58;});
+        worker.arm.rotation.x=Math.sin(t*(node.stage==='build'?5:3))*(indoors?.72:.2);
       }
       if(active&&!motionPreference.matches){node.ring.scale.setScalar(1+.23*Math.sin(t*3.2));node.orb.rotation.y=t*.9;}
       else node.ring.scale.setScalar(1);
@@ -343,7 +384,7 @@ function startScene() {
   function animate(now) {
     const dt=Math.min(.05,(now-last)/1000);last=now;
     if(document.hidden||host.offsetParent===null){requestAnimationFrame(animate);return;}
-    const t=now/1000;controls.update(dt);
+    const t=now/1000;controls.update(dt);snow.visible=!controls.inRoom();
     if(portal.visible){
       portal.quaternion.copy(camera.quaternion);
       const elapsed=clamp((now-portalStart)/900,0,1);
@@ -364,16 +405,41 @@ function startScene() {
   }
   document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>{
     const action=button.dataset.camera;
+    if(['overview','courtyard','wall'].includes(action)){document.getElementById('camera-exit-room').hidden=true;delete host.dataset.room;document.getElementById('camera-station').value='';}
     if(action==='overview')controls.reset();
     else if(action==='courtyard')controls.frame(vector(0,2,6),19,1.32,.24);
     else if(action==='wall')controls.frame(vector(12,18,-24),33,1.19,.13);
     else controls.nudge(action);
   }));
-  document.getElementById('camera-station').addEventListener('change',event=>{
-    const node=nodes.find(item=>item.stage===event.target.value);
+  const roomExit=document.getElementById('camera-exit-room');
+  const roomSelector=document.getElementById('camera-station');
+  const roomTitles={plan:'Great Hall',build:'Forge Interior',report:'Ravenry'};
+  let roomTimer;
+  function transitionRoom(stage, enter) {
+    clearTimeout(roomTimer);
+    const apply=()=>{
+      if(enter){controls.enter(interiors[stage]);host.dataset.room=stage;}
+      else {controls.reset();delete host.dataset.room;roomSelector.value='';}
+      roomExit.hidden=!enter;
+      host.classList.remove('entering-room');
+      document.getElementById('camera-mode').textContent=enter?roomTitles[stage]:'CASTLE BLACK · 3D EXPLORATION';
+    };
+    if(motionPreference.matches){apply();return;}
+    host.classList.add('entering-room');roomTimer=setTimeout(apply,260);
+  }
+  roomSelector.addEventListener('change',event=>{
+    const value=event.target.value;
+    if(value.startsWith('inside-')){
+      const stage=value.slice(7);
+      if(interiors[stage])transitionRoom(stage,true);
+      return;
+    }
+    const node=nodes.find(item=>item.stage===value);
     if(!node)return;
+    roomExit.hidden=true;delete host.dataset.room;
     controls.frame(vector(node.x,Math.max(2,node.y-1),node.z),node.stage==='verify'?24:18,1.18,.32);
   });
+  roomExit.addEventListener('click',()=>transitionRoom('',false));
   const hud=document.getElementById('camera-hud');
   hud.addEventListener('click',()=>{
     const clear=document.getElementById('castle-view').classList.toggle('explore-mode');

@@ -10,6 +10,12 @@ export const stations = [
   { stage: 'report', x: -16, y: 5, z: 9, ground: 0 }
 ];
 
+export const interiors = {
+  plan: { x: 0, z: -10.7, ground: .18, camera: [0,1.55,-11.35], radius: 4.4, theta: .02, bounds: [-4.65,4.65,-13.65,-6.35], worker: [2.85,-10.7] },
+  build: { x: 18, z: 2.7, ground: .18, camera: [18,1.45,1.2], radius: 4.0, theta: .06, bounds: [13.95,22.05,.28,5.72], worker: [16.45,3.9] },
+  report: { x: -11, z: .8, ground: .15, camera: [-11,1.45,-.4], radius: 3.2, theta: .02, bounds: [-13.59,-8.41,-1.19,3.19], worker: [-10.7,.85] }
+};
+
 let seed = 7293;
 function random() {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -82,15 +88,52 @@ function glacierTexture(){
   return texture;
 }
 
+// CC0 photographic material maps from Poly Haven. Instance-aware UV scaling
+// keeps stone courses and timber grain at a credible physical size.
+function photographicMaterial(mat, name, repeat) {
+  const loader=new THREE.TextureLoader();
+  function load(map,isColor=false) {
+    const texture=loader.load('/assets/'+name+'-'+map+'.jpg');
+    if(isColor)texture.colorSpace=THREE.SRGBColorSpace;
+    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;
+    return texture;
+  }
+  mat.map=load('diffuse',true);mat.normalMap=load('nor_gl');mat.roughnessMap=load('rough');
+  mat.normalScale.set(.82,.82);
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+#ifdef USE_INSTANCING
+vec3 instanceSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+vec2 physicalUV = abs(normal.x) > .5 ? vec2(instanceSize.z,instanceSize.y) :
+  abs(normal.y) > .5 ? vec2(instanceSize.x,instanceSize.z) : vec2(instanceSize.x,instanceSize.y);
+physicalUV=max(physicalUV * ${repeat.toFixed(2)}, vec2(.32));
+#ifdef USE_MAP
+vMapUv *= physicalUV;
+#endif
+#ifdef USE_NORMALMAP
+vNormalMapUv *= physicalUV;
+#endif
+#ifdef USE_ROUGHNESSMAP
+vRoughnessMapUv *= physicalUV;
+#endif
+#endif`);
+  };
+  mat.customProgramCacheKey=()=>name+'-'+repeat;
+}
+
 export function createFortress(scene) {
   seed=7293;
   const stone=material(0x9ea8ac), snow=material(0xb5c6d3), wood=material(0x524237), roof=material(0x29343b);
   const trim=material(0x3e4a53), iron=material(0x272f34,.55,.55), bark=material(0x665954);
   const stoneMap=masonryTexture();
-  stone.map=stoneMap;stone.bumpMap=stoneMap;stone.bumpScale=.24;
+  stone.map=stoneMap;stone.bumpMap=stoneMap;stone.bumpScale=.12;
+  photographicMaterial(stone,'stone',.72);photographicMaterial(wood,'timber',.65);
   const glow=new THREE.MeshStandardMaterial({color:0xc96c1a,emissive:0xff8c28,emissiveIntensity:1.6,roughness:.75});
   const soot=material(0x172029);
-  const groundMat=material(0xb8c9d6);groundMat.map=snowTexture();groundMat.vertexColors=true;
+  const groundMat=material(0xc8d9e7);groundMat.map=snowTexture();groundMat.vertexColors=true;
+  photographicMaterial(groundMat,'snow',.5);
+  for(const texture of [groundMat.map,groundMat.normalMap,groundMat.roughnessMap])texture.repeat.set(58,53);
+  photographicMaterial(snow,'snow',.5);
   const up=new THREE.Vector3(0,1,0);
   const unit=new THREE.BoxGeometry(1,1,1);
   const batches=new Map();
@@ -116,9 +159,11 @@ export function createFortress(scene) {
   }
   function terrainHeight(x,z) {
     const distance=Math.max(Math.abs(x)-35,Math.abs(z+3)-32,0);
-    return distance>0 ? Math.min(12,distance*.15)*(Math.sin(x*.12)*Math.cos(z*.095)+1.1) : 0;
+    if(distance===0)return 0;
+    const ridge=Math.sin(x*.12)*Math.cos(z*.095)+.32*Math.sin(x*.37+z*.24)+.18*Math.cos(z*.68-x*.48);
+    return Math.min(17,distance*.19)*Math.max(.12,1.05+ridge);
   }
-  const terrain=new THREE.PlaneGeometry(220,192,80,70);
+  const terrain=new THREE.PlaneGeometry(220,192,112,96);
   terrain.rotateX(-Math.PI/2);
   const position=terrain.attributes.position;
   const terrainColors=[];
@@ -220,8 +265,21 @@ export function createFortress(scene) {
     block(snow,x,h+.25,z,w+.66,.15,d+.66);
     battlements(x,h+.15,z,w+.35,d+.35);
   }
-  function gable(x,z,w,d,h) {
-    block(stone,x,h/2,z,w,h,d);
+  function gable(x,z,w,d,h,room=false) {
+    if(room) {
+      const thickness=.38, opening=1.8;
+      block(stone,x,h/2,z-d/2,w,h,thickness);
+      for(const side of [-1,1]) {
+        block(stone,x+side*w/2,h/2,z,thickness,h,d);
+        block(stone,x+side*(opening+w)/4,h/2,z+d/2,(w-opening)/2,h,thickness);
+      }
+      block(stone,x,(h+2.5)/2,z+d/2,opening,h-2.5,thickness);
+      block(wood,x,.08,z,w-.36,.16,d-.36);
+      for(let dx=-w/2+.5;dx<w/2;dx+=1.35) {
+        block(wood,x+dx,.19,z,.055,.035,d-.43);
+        block(wood,x+dx,h-.25,z,.22,.27,d-.3);
+      }
+    } else block(stone,x,h/2,z,w,h,d);
     block(trim,x,.32,z,w+.2,.64,d+.25);
     const shape=new THREE.Shape();shape.moveTo(-w/2,0);shape.lineTo(0,w*.34);shape.lineTo(w/2,0);shape.closePath();
     const gableGeom=new THREE.ExtrudeGeometry(shape,{depth:d+.7,bevelEnabled:false});
@@ -237,13 +295,19 @@ export function createFortress(scene) {
       windowFront(x+dx,h*.58,z+d/2+.1);
       windowFront(x+dx,h*.58,z-d/2-.1,-1);
     }
-    door(x,z+d/2+.09,1.3,2.1);
+    if(!room)door(x,z+d/2+.09,1.3,2.1);
     for(const side of [-1,1]){
       block(wood,x+side*(w/2-.28),h*.55,z+d/2+.21,.18,h*.82,.18);
       block(trim,x+side*(w/2-.25),.65,z+d/2+.15,.48,1.28,.28);
     }
     block(wood,x,h-.15,z+d/2+.18,w,.17,.17);
     block(wood,x,h+w*.34+.13,z,.24,.21,d+1);
+    for(const side of [-1,1]){
+      for(let along=-d/2;along<d/2;along+=.57){
+        const edgeWidth=range(.11,.27),edgeHeight=range(.09,.23);
+        block(snow,x+side*(w/2+.12),h+.03,z+along,edgeWidth,edgeHeight,range(.35,.66));
+      }
+    }
     for(let dx=-w/2+.4;dx<w/2;dx+=.72){
       const y=h+w*.34-Math.abs(dx)*.68;
       block(roof,x+dx,y-.22,z+d/2+.25,.13,.45,.16);
@@ -254,8 +318,7 @@ export function createFortress(scene) {
   tower(-19,-12,4.8,4.8,9.2);
   tower(-8,-10,5.2,5.3,12.4);
   tower(8,-10,5.5,5.3,12.9);
-  gable(0,-10,10.4,8,10);
-  door(0,-5.79,3.15,4.5);
+  gable(0,-10,10.4,8,10,true);
   for(const side of [-1,1]){
     block(trim,side*2.1,2.6,-5.58,.72,5.2,.65);
     block(stone,side*2.1,5.25,-5.58,1.05,.36,.85);
@@ -271,11 +334,100 @@ export function createFortress(scene) {
   }
   tower(-5,-15,4.5,4.5,15.4);
   tower(5,-15,4.2,4.5,14.6);
-  gable(18,3,8.8,6,3.6);
+  gable(18,3,8.8,6,3.6,true);
   gable(-20,-1,5.5,7,3.8);
-  gable(-11,1,5.8,5,3.7);
+  gable(-11,1,5.8,5,3.7,true);
   gable(11,-2,5.8,7,4.4);
   gable(19,-11,6.2,5.7,4);
+  const parchment=material(0xb49b70), book=material(0x603c36), embers=new THREE.MeshStandardMaterial({color:0xff6b1f,emissive:0xf84c09,emissiveIntensity:3.0});
+  const cloth=material(0x22242a);
+  const paperCanvas=document.createElement('canvas');paperCanvas.width=768;paperCanvas.height=384;
+  const paperCtx=paperCanvas.getContext('2d');
+  paperCtx.fillStyle='#bca16c';paperCtx.fillRect(0,0,768,384);
+  for(let i=0;i<5200;i++){paperCtx.fillStyle=random()>.5?'#fff2c113':'#593f1821';paperCtx.fillRect(range(0,768),range(0,384),range(1,9),range(1,5));}
+  paperCtx.strokeStyle='#493521';paperCtx.lineWidth=3;paperCtx.strokeRect(16,16,736,352);paperCtx.strokeRect(24,24,720,336);
+  paperCtx.fillStyle='#493521';paperCtx.font='bold 22px Georgia';paperCtx.fillText('THE WATCH',42,58);
+  paperCtx.font='12px Georgia';paperCtx.fillText('SURVEY OF THE NORTHERN KEEP',42,79);
+  paperCtx.strokeStyle='#755535';paperCtx.lineWidth=2;
+  paperCtx.strokeRect(220,115,315,190);paperCtx.strokeRect(255,145,238,123);
+  for(const [x,y] of [[225,120],[530,120],[225,300],[530,300]]){paperCtx.strokeRect(x-18,y-18,36,36);paperCtx.beginPath();paperCtx.moveTo(x-12,y-12);paperCtx.lineTo(x+12,y+12);paperCtx.moveTo(x-12,y+12);paperCtx.lineTo(x+12,y-12);paperCtx.stroke();}
+  paperCtx.beginPath();paperCtx.moveTo(105,104);paperCtx.lineTo(105,200);paperCtx.moveTo(56,154);paperCtx.lineTo(154,154);paperCtx.stroke();paperCtx.font='14px Georgia';paperCtx.fillText('N',101,98);
+  for(let y=122;y<300;y+=18){paperCtx.beginPath();paperCtx.moveTo(570,y);paperCtx.lineTo(680+range(-12,20),y);paperCtx.stroke();}
+  const paperTexture=new THREE.CanvasTexture(paperCanvas);paperTexture.colorSpace=THREE.SRGBColorSpace;
+  const chartMat=material(0xffffff);chartMat.map=paperTexture;
+  function table(x,z,w,d) {
+    block(wood,x,.94,z,w,.18,d);
+    for(const sx of [-1,1])for(const sz of [-1,1])block(wood,x+sx*(w/2-.16),.48,z+sz*(d/2-.16),.18,.83,.18);
+  }
+  function candle(x,y,z) {
+    cylinder(parchment,x,y+.11,z,.045,.052,.22,10);
+    cylinder(embers,x,y+.25,z,.025,.036,.10,7);
+  }
+  function chair(x,z,angle=0) {
+    block(wood,x,.48,z,.48,.12,.48,angle);
+    block(wood,x,.85,z-.23,.48,.66,.10,angle);
+    for(const sx of [-1,1])for(const sz of [-1,1])block(wood,x+sx*.19,.22,z+sz*.19,.075,.44,.075);
+  }
+  function roomTorch(x,y,z) {
+    block(iron,x,y-.18,z,.10,.45,.10);
+    cylinder(iron,x,y,z,.15,.08,.18,8);
+    cylinder(embers,x,y+.16,z,.035,.09,.25,8);
+  }
+  // Great hall: handcrafted oak strategy table, parchment map, benches,
+  // arched hearth and hanging black standards.
+  table(0,-10.5,4.9,1.9);
+  block(chartMat,0,1.055,-10.5,2.95,.025,1.2);
+  for(const [x,z] of [[-.8,-10.6],[.35,-10.8],[.7,-10.2]])cylinder(iron,x,1.13,z,.065,.09,.14,8);
+  for(let x=-1.8;x<=1.8;x+=.9){chair(x,-12.0);chair(x,-8.95,Math.PI);}
+  for(const x of [-2,2]){candle(x,1.04,-10.68);candle(x,1.04,-10.15);}
+  block(stone,0,1.1,-13.55,2.5,2.2,.6);block(soot,0,.66,-13.20,1.65,1.25,.10);
+  for(let x=-.5;x<=.5;x+=.28)block(embers,x,.16,-13.06,.30,.23,.24);
+  block(stone,0,2.23,-13.16,2.7,.25,.9);
+  for(let i=0;i<9;i++){
+    const angle=i*Math.PI/8;
+    const arch=add(new THREE.BoxGeometry(.30,.40,.42),stone,Math.cos(angle)*.98,1.02+Math.sin(angle)*.8,-13.05);
+    arch.rotation.z=angle-Math.PI/2;
+  }
+  for(const z of [-13.12,-12.92]){
+    const log=cylinder(wood,.06,.19,z,.11,.13,1.02,8);log.rotation.z=Math.PI/2;
+  }
+  for(const x of [-4.3,4.3])for(const z of [-12.7,-7.2])roomTorch(x,2.35,z);
+  for(const x of [-3.3,3.3]){block(cloth,x,4.15,-13.69,1.5,3,.06);block(iron,x,4.22,-13.62,.10,1.8,.04);}
+  // Forge: a real working bay with anvil, firebox, bellows and tool rack.
+  block(stone,18,.64,.55,2.5,1.26,1.8);block(soot,18,1.25,.52,1.65,.12,1.18);
+  for(let x=17.35;x<18.8;x+=.32)block(embers,x,1.32,.55,.27,.16,.36);
+  block(stone,18,2.25,.05,2.6,1.9,.45);
+  cylinder(wood,16.5,.48,3.2,.55,.62,.96,10);
+  block(iron,16.5,1.04,3.2,.75,.15,.46);
+  block(iron,16.5,1.20,3.2,1.02,.18,.42);
+  const horn=add(new THREE.ConeGeometry(.20,.52,6),iron,17.15,1.19,3.2);horn.rotation.z=-Math.PI/2;
+  block(wood,20.85,.52,3.5,.65,1.03,2.0);
+  block(iron,20.85,1.05,3.5,.53,.065,1.85);
+  for(let i=0;i<5;i++){block(iron,20.6,1.65,2.8+i*.35,.06,.61,.06);block(wood,20.6,1.55,2.8+i*.35,.12,.18,.12);}
+  table(19.3,4.4,1.1,.7);candle(19.3,1.04,4.4);
+  // Ravenry: evidence desk, shelves full of scrolls, wax seals and perches.
+  table(-11,-.25,2.3,1.0);chair(-11,.78);
+  block(chartMat,-11,1.045,-.25,1.35,.025,.54);candle(-11.82,1.04,-.40);
+  for(let y=.52;y<2.8;y+=.7){
+    block(wood,-13.52,y,1, .31,.14,3.9);
+    for(let z=-.5;z<2.8;z+=.28)block(book,-13.39,y+.25,z,.22,.35,.21);
+  }
+  for(let i=0;i<4;i++){const scroll=cylinder(parchment,-10.55+i*.28,1.12,-.04,.065,.065,.4,10);scroll.rotation.z=Math.PI/2;}
+  roomTorch(-8.6,2.22,1.5);
+  // Quarry-inspired timber lift beside the ice wall, with cross braces and a cage.
+  for(const x of [12.7,16.3])for(const z of [-20.8,-18.8])block(wood,x,9.9,z,.34,19.8,.34);
+  for(let y=2;y<20;y+=2.4){
+    for(const z of [-20.8,-18.8]) {
+      block(wood,14.5,y,z,3.95,.27,.28);
+      branch(new THREE.Vector3(13,y-2,z),new THREE.Vector3(16,y,z),.095,.095,wood);
+    }
+    block(wood,12.7,y,-19.8,.28,.28,2.25);block(wood,16.3,y,-19.8,.28,.28,2.25);
+  }
+  block(wood,14.5,.33,-19.8,2.5,.27,1.75);
+  for(const x of [13.37,15.63])for(const z of [-20.55,-19.05])block(iron,x,1.23,z,.065,1.84,.065);
+  for(const y of [.68,1.68,2.14])block(iron,14.5,y,-19.8,2.4,.075,1.67);
+  cylinder(iron,14.5,19.95,-19.8,.51,.51,.19,18).rotation.z=Math.PI/2;
+  block(iron,14.5,10.9,-19.8,.065,17.65,.065);
   // Outer curtain walls with regularly spaced towers, merlons and a gate.
   for(const side of [-1,1]){
     block(stone,side*24,2.15,0,1.6,4.3,33);
@@ -311,8 +463,11 @@ export function createFortress(scene) {
     const frost=cylinder(frostMat,x,height*.5,-22,.20,range(.55,1.0),height,5);
     frost.rotation.z=range(-.05,.05);
   }
+  for(const [x,z] of [[-21,5],[21,-3],[-8,13],[5,13],[-14,-3]]){
+    block(wood,x,.47,z,.9,.94,.94);block(iron,x,.27,z,.94,.09,.99);block(iron,x,.70,z,.94,.09,.99);
+  }
   // Courtyard: frozen paths, a briefing table and evidence-bearing stations.
-  const pathMat=material(0x828c94);
+  const pathMat=material(0x8c9ca2);photographicMaterial(pathMat,'stone',.75);
   for(let z=-17;z<15;z+=1.3)block(pathMat,0,.017,z,4.5,.06,1.2);
   for(let x=-22;x<23;x+=1.3)block(pathMat,x,.02,5,1.2,.06,2.3);
   cylinder(stone,0,.23,8,3.4,3.6,.46,32);

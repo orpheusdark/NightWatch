@@ -58,6 +58,12 @@
 
   function showRoute(route, scroll = true) {
     currentRoute = route;
+    if (route !== 'castle') {
+      document.querySelector('.navigation').classList.remove('rail-open','rail-dismissed');
+      $('castle-tools').classList.remove('rail-open','rail-dismissed');
+      $('castle-nav-toggle').setAttribute('aria-expanded', 'false');
+      $('castle-tools-toggle').setAttribute('aria-expanded', 'false');
+    }
     $('story-view').hidden = route !== 'story';
     $('castle-view').hidden = route !== 'castle';
     $('service-view').hidden = !routes[route];
@@ -222,6 +228,46 @@
         if (relic.style.left) position(relic.offsetLeft, relic.offsetTop);
       });
     }
+  }
+
+  function bindCastleRails() {
+    const content = $('castle-tools-content');
+    const items = [$('operations'), document.querySelector('.status-strip'), $('castle-activity'),
+      $('flight-readout'), document.querySelector('.camera-controls'), document.querySelector('.map-intelligence'),
+      document.querySelector('.stage-rail'), $('director-dock')];
+    items.forEach(item => { if (item) content.append(item); });
+    for (const [button, panel] of [[$('castle-nav-toggle'), document.querySelector('.navigation')], [$('castle-tools-toggle'), $('castle-tools')]]) {
+      button.addEventListener('click', () => {
+        const open = panel.classList.toggle('rail-open');
+        panel.classList.toggle('rail-dismissed', !open);
+        button.setAttribute('aria-expanded', String(open));
+        if(!open)button.blur();
+      });
+      panel.addEventListener('pointerleave', () => {
+        panel.classList.remove('rail-dismissed');
+        if (!panel.classList.contains('rail-open') && panel.contains(document.activeElement)) document.activeElement.blur();
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!panel.contains(event.target) && panel.classList.contains('rail-open')) {
+          panel.classList.remove('rail-open');
+          button.setAttribute('aria-expanded','false');
+          if(panel.contains(document.activeElement))document.activeElement.blur();
+        }
+      });
+      panel.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        panel.classList.remove('rail-open');
+        panel.classList.add('rail-dismissed');
+        button.setAttribute('aria-expanded', 'false');
+        button.blur();
+      });
+    }
+    const markers = $('castle-markers');
+    markers.addEventListener('click', () => {
+      const visible = $('castle-view').classList.toggle('markers-visible');
+      markers.setAttribute('aria-pressed', String(visible));
+      markers.textContent = visible ? 'Hide station markers' : 'Show station markers';
+    });
   }
 
   function bindOpening() {
@@ -554,6 +600,7 @@
   });
   bindNavigation();
   bindRelics();
+  bindCastleRails();
   bindOpening();
   bindTimeline();
   bindRuntime();

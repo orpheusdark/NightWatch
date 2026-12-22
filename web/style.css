@@ -807,3 +807,85 @@ body.arriving-castle .travel-relics,body.opening-active .travel-relics { visibil
   body[data-route="castle"] .relic-model { width:43px;height:43px; }
   body[data-route="castle"] .relic-caption { font-size:7px; }
 }
+/* Castle Black is a completely unobstructed, viewport-sized exploration. */
+.castle-edge-toggle { display:none; }
+body[data-route="castle"] { overflow:hidden; }
+body[data-route="castle"] .cinematic-main { padding:0;max-width:none; }
+body[data-route="castle"] .cinematic-main footer,body[data-route="castle"] .travel-relics { display:none; }
+body[data-route="castle"] .castle-view { height:100svh;min-height:0;padding:0; }
+body[data-route="castle"] .map-panel { border:0;background:none; }
+body[data-route="castle"] .cinematic-map { width:100%;height:100svh;min-height:0;max-height:none; }
+body[data-route="castle"] .map-caption { display:none; }
+body[data-route="castle"] .castle-view:not(.markers-visible) .map-nodes { visibility:hidden;pointer-events:none; }
+body[data-route="castle"] .navigation {
+  box-sizing:border-box;position:fixed;top:0;bottom:0;left:0;width:min(270px,86vw);z-index:21;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;
+  margin:0;padding:26px 35px 24px 18px;min-height:0;height:100svh;
+  background:#08121bc9;border:1px solid #9ebac542;border-left:0;backdrop-filter:blur(16px);
+  transform:translateX(calc(-100% + 24px));transition:transform .28s ease;overflow:visible;
+}
+body[data-route="castle"] .navigation:hover,body[data-route="castle"] .navigation:focus-within,body[data-route="castle"] .navigation.rail-open {
+  transform:translateX(0);
+}
+body[data-route="castle"] .navigation .brand { font-size:30px; white-space:nowrap; }
+body[data-route="castle"] .realm-nav { display:flex;flex-direction:column;width:100%;align-items:stretch;gap:5px;order:0; }
+body[data-route="castle"] .realm-nav>a { padding:12px 3px;line-height:1.35;font-size:13px;border-bottom:1px solid #bed1db24; }
+body[data-route="castle"] .realm-nav>a[aria-current=page] { border-color:#d3ad78; }
+body[data-route="castle"] .compass-menu { position:static;max-height:min(43vh,360px);overflow:auto;width:100%;padding:5px;box-shadow:none; }
+body[data-route="castle"] .compass-button { width:100%; }
+body[data-route="castle"] .nav-right { flex-wrap:wrap;gap:8px;margin-top:auto;justify-content:center; }
+body[data-route="castle"] .nav-right .repo { display:none; }
+body[data-route="castle"] .castle-edge-toggle {
+  position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;
+  width:24px;height:68px;min-height:0;padding:0;background:#142633b3;border:1px solid #9db9c35c;
+  color:#e7cf9e;font:28px/1 Georgia,serif;border-radius:3px;box-shadow:0 3px 14px #0005;
+}
+#castle-nav-toggle { right:0; }
+#castle-tools-toggle { left:0; }
+.castle-tools { position:fixed;right:0;top:0;bottom:0;width:min(325px,88vw);height:100svh;z-index:20;
+  background:#08121bce;backdrop-filter:blur(16px);border-left:1px solid #a1bdc64d;
+  transform:translateX(calc(100% - 24px));transition:transform .28s ease; }
+.castle-tools:hover,.castle-tools:focus-within,.castle-tools.rail-open { transform:translateX(0); }
+.castle-tools-content { height:100%;overflow:auto;overscroll-behavior:contain;padding:22px 15px 24px 34px;display:flex;flex-direction:column;gap:12px;color:#e6edf0; }
+.castle-tools .command-dock { position:static;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0;background:none;border:0; }
+.castle-tools .command-dock-title { flex-basis:100%; }
+.castle-tools .command-dock-title h1 { font-size:35px; }
+.castle-tools .command-dock .quiet { padding:6px 8px;font-size:10px;margin:0; }
+.castle-tools .command-dock .intro-actions { display:flex;flex-direction:column;width:100%;background:none;padding:8px 0;gap:8px; }
+.castle-tools .command-dock .intro-actions .action-row {display:flex;flex-wrap:wrap;justify-content:stretch;}
+.castle-tools .command-dock .intro-actions .action-row button { flex:1; }
+.castle-tools .status-strip { position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0;margin:0;border:0;background:none; }
+.castle-tools .status-strip article { min-height:0;padding:7px 8px;background:#0d1b2599;border:1px solid #728b9a4f;border-radius:3px; }
+.castle-tools .status-strip strong { font-size:27px;margin:3px 0; }
+.castle-tools .status-strip small,.castle-tools .status-strip p { color:#afc3cf;font-size:9px; }
+.castle-tools .status-strip article a { pointer-events:auto; }
+.castle-tools .castle-activity,.castle-tools .flight-readout { position:static;transform:none;width:100%;max-width:100%;text-align:left;padding:6px 8px;font-size:10px; }
+.castle-tools .camera-controls { position:static;transform:none;width:100%;max-width:100%;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:9px 5px;background:#0d1b2599;backdrop-filter:none;border-radius:3px; }
+.castle-tools .camera-presets,.castle-tools .camera-direction { flex-wrap:wrap;justify-content:flex-start; }
+.castle-tools .camera-direction select { width:100%;max-width:none; }
+.castle-tools .camera-controls small { text-align:left;padding-inline:3px; }
+.castle-tools .map-intelligence { position:static;display:block;padding:8px;background:#0b1820;border:1px solid #435666;color:#c6d5dd; }
+.castle-tools .map-intelligence .dispatch-status { position:static;display:block;margin:7px 0 0;font-size:10px; }
+.castle-tools .stage-rail { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:5px; }
+.castle-tools .stage-rail button { background:#0d1b2599;color:#dfe5e9;text-align:left;padding:6px;font-size:9px; }
+.castle-tools .stage-rail small { font-size:8px;color:#aebcc7; }
+.castle-tools .stage-index { font-size:15px; }
+.castle-tools #director-dock { position:static;transform:none;width:100%;display:block;padding:8px;background:#152532;border:1px solid #a38c68; }
+.castle-tools .director-controls { flex-wrap:wrap; }
+.castle-tools .director-progress { width:100%; }
+.castle-view.explore-mode .castle-tools .status-strip { display:none; }
+body[data-route="castle"] .station-preview { bottom:24px;left:40px; }
+@media(prefers-reduced-motion:reduce) { body[data-route="castle"] .navigation,.castle-tools {transition:none;} }
+#fortress-scene.entering-room .map-render { opacity:.07; }
+#fortress-scene .map-render { transition:opacity .26s ease; }
+#fortress-scene[data-room] .map-shade { background:linear-gradient(0deg,#070a0f90,transparent 27%); }
+#fortress-scene[data-room] .map-nodes { visibility:hidden; }
+body[data-route="castle"] .navigation.rail-dismissed:not(.rail-open) { transform:translateX(calc(-100% + 24px)); }
+.castle-tools.rail-dismissed:not(.rail-open) { transform:translateX(calc(100% - 24px)); }
+@media(hover:none),(pointer:coarse) {
+  body[data-route="castle"] .navigation:not(.rail-open) {transform:translateX(calc(-100% + 24px));}
+  .castle-tools:not(.rail-open) {transform:translateX(calc(100% - 24px));}
+}
+body[data-route="castle"]:has(#fortress-scene[data-room]) .wall-weather { visibility:hidden; }
+/* The old panorama remains available only when WebGL is unavailable. */
+#fortress-scene.interactive-world { background:#08121b; }

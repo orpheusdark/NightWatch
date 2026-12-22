@@ -39,3 +39,8 @@ The website uses the following independently licensed photography of an authenti
 - Ryan Mcdonald, [Forest sunset](https://commons.wikimedia.org/wiki/File:Forest_sunset_(2456595398).jpg), Tollymore Forest Park, the location used for the show's opening Night's Watch scene according to [Discover Northern Ireland](https://discovernorthernireland.com/things-to-do/tv-and-film/game-of-thrones/). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Resized and encoded as WebP; display colour treatment via CSS.
 
 The Tollymore Forest photograph retains its stated Creative Commons license. The other fortress, banner, forge, memory tree and war-room images are original generated artwork used for the interface. The project is a fan-themed engineering demonstration and has no stated HBO affiliation.
+
+
+### Photographic surface maps
+
+The original castle uses CC0 texture maps from Poly Haven: [Castle Wall Variation](https://polyhaven.com/a/castle_wall_varriation), [Weathered Planks](https://polyhaven.com/a/weathered_planks) and [Snow 02](https://polyhaven.com/a/snow_02). All diffuse, normal and roughness maps are self-hosted at 1K. The timber hoist, icy quarry and courtyard draw inspiration from the [Magheramorne filming location](https://visitbelfast.com/blog/post/game-of-thrones-filming-locations-belfast-northern-ireland/) and the [production designer’s account](https://time.com/4796673/game-of-thrones-sets/). Room geometry and props are original. The Great Hall, Forge and Ravenry can be inspected through camera presets in a translucent edge rail; live and recorded stage activity drives their agent avatars.
