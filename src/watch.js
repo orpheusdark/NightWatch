@@ -5,6 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { runOmegaInspection } from './omega-workflow.js';
 import { RunStore } from './store.js';
 import { saveMorningReport } from './agents.js';
+import { MAX_UNOBSERVED_MS } from './shift-evidence.js';
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -61,8 +62,14 @@ export async function runWatch({ id, runRoot, target, durationMs, intervalMs, pu
     let last = performance.now();
     async function checkpoint() {
       const current = performance.now();
-      state.activeMs += current - last;
+      const delta = current - last;
       last = current;
+      if (delta > MAX_UNOBSERVED_MS) {
+        state.excludedMs = (state.excludedMs ?? 0) + delta;
+        await event('clock_gap', { excludedMs: Math.round(delta), activeMs: Math.round(state.activeMs) });
+      } else {
+        state.activeMs += delta;
+      }
       const temp = `${statePath}.${process.pid}.tmp`;
       await writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
       await rename(temp, statePath);

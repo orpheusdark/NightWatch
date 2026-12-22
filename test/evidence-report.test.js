@@ -18,7 +18,7 @@ test('evidence export preserves incomplete shift, failure, recovery and unknown 
     }]
   });
   assert.match(report, /Status: running\n/);
-  assert.match(report, /Actual active duration: 1h 0m 0s/);
+  assert.match(report, /Recorded active duration: 1h 0m 0s/);
   assert.match(report, /initial status: failed \| recovery attempts: 1/);
   assert.match(report, /passed: 2 \| failed: 0/);
   assert.match(report, /trace trace-test \| input 100, output 15, cached not recorded, priced USD not recorded/);

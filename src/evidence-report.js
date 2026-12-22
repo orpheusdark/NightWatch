@@ -12,7 +12,9 @@ function shiftLines(shift) {
     '### ' + shift.id, '',
     '- Status: ' + shift.status,
     '- Started: ' + value(shift.startedAt),
-    '- Actual active duration: ' + duration(shift.activeMs),
+    '- Recorded active duration: ' + duration(shift.activeMs),
+    '- Credited observed duration: ' + duration(shift.integrity?.creditedActiveMs ?? shift.activeMs),
+    '- Continuity: ' + value(shift.integrity?.status) + ' | longest unobserved gap: ' + duration(shift.integrity?.longestGapMs),
     '- Target duration: ' + duration(shift.durationMs),
     '- Completed cycles: ' + shift.completedCycles + ' of ' + shift.cycles,
     '- Draft publishing enabled for this shift: ' + String(shift.publishDrafts),
@@ -32,6 +34,7 @@ function runLines(run) {
   const test = run.verification;
   const lines = [
     '### ' + run.id, '',
+    '- Repository: ' + value(run.repository),
     '- Mode: ' + run.mode + ' | Status: ' + run.status,
     '- Started: ' + value(run.startedAt) + ' | Finished: ' + value(run.finishedAt),
     '- Revision: ' + value(run.stages?.scout?.revision),
@@ -47,6 +50,10 @@ function runLines(run) {
   for (const issue of run.issues ?? []) {
     lines.push('- Finding: ' + value(issue.rule) + ' | ' + value(issue.severity) + ' | ' + value(issue.component) +
       ':' + value(issue.line) + ' | ' + value(issue.message));
+  }
+  if (run.githubIssues) {
+    lines.push('- Observed GitHub issues: ' + value(run.githubIssues.total) + ' | ' + run.githubIssues.status);
+    for (const issue of run.githubIssues.issues ?? []) lines.push('- GitHub #' + issue.number + ': ' + issue.title + ' | ' + issue.url);
   }
   for (const trace of run.traces ?? []) {
     lines.push('- ' + value(trace.agent) + ' model ' + value(trace.model) + ' | trace ' + value(trace.traceId) +

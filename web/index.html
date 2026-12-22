@@ -31,11 +31,11 @@
   <main id="main">
     <section class="intro" id="operations">
       <div><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>The long watch<span class="gold">.</span></h1><p class="lede">The realm rests. The Watch guards your code from the first ranging to the morning raven.</p></div>
-      <div class="intro-actions"><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
+      <div class="intro-actions"><div class="run-select-header"><label class="select-label" for="patrol-target">Patrol repository</label><select id="patrol-target" class="target-select"><option value="nightwatch">NightWatch</option><option value="test">Training grounds</option></select></div><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
     </section>
 
     <section class="status-strip" aria-label="Live operations overview">
-      <article><p>The Wall <a href="https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer" aria-label="Open SonarQube dashboard">↗</a></p><strong id="gate" class="gate">Unknown</strong><small id="gate-detail">SonarQube quality gate</small></article>
+      <article><p>The Wall <a id="gate-link-main" href="https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer" aria-label="Open SonarQube dashboard">↗</a></p><strong id="gate" class="gate">Unknown</strong><small id="gate-detail">SonarQube quality gate</small></article>
       <article><p>Threats beyond the Wall</p><strong id="open-issues">—</strong><small>Open SonarQube findings</small></article>
       <article><p>Time on watch</p><strong id="shift-time">—</strong><div class="mini-progress" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shift-progress"></div></div></article>
       <article><p>Completed patrols</p><strong id="shift-cycles">—</strong><small id="shift-status">No watch recorded</small><small id="dawn-status" class="dawn-status"></small></article>
@@ -78,7 +78,7 @@
       <section id="war-table" class="panel war-table" aria-label="SonarQube threat priorities">
         <div class="war-table-hero"><p class="eyebrow">THE STEWARD'S INTELLIGENCE</p><h2>The war table</h2><p id="issue-summary" role="status">Awaiting a patrol record</p></div>
         <div class="operation-content">
-          <div class="operation-heading"><label class="sort-label" for="issue-order">Order by <select id="issue-order"><option value="severity">Severity</option><option value="file">Source file</option></select></label><a class="operation-link" href="https://sonarcloud.io/project/issues?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer">SonarQube ↗</a></div>
+          <div class="operation-heading"><label class="sort-label" for="issue-order">Order by <select id="issue-order"><option value="severity">Severity</option><option value="file">Source file</option></select></label><a id="sonar-issues-link" class="operation-link" href="https://sonarcloud.io/project/issues?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer">SonarQube ↗</a></div>
           <div id="issue-counts" class="issue-counts" role="group" aria-label="Filter findings by severity"></div>
           <div id="issues" class="issue-list"></div>
           <p id="source-revision" class="operation-source"></p>
@@ -94,7 +94,7 @@
     <div class="evidence-grid">
       <section class="panel threat-map" id="beyond-wall" aria-label="Repository findings by source file">
         <div class="evidence-hero threat-hero"><p class="eyebrow">THE RANGERS' SURVEY</p><h2>Beyond the Wall</h2><p id="threat-summary">Awaiting a recorded survey</p></div>
-        <div class="evidence-content"><div id="threat-regions" class="threat-regions"></div><div id="threat-detail" class="threat-detail"></div></div>
+        <div class="evidence-content"><div id="threat-regions" class="threat-regions"></div><div id="threat-detail" class="threat-detail"></div><div id="github-findings" class="threat-detail"></div></div>
       </section>
 
       <section class="panel forge-panel" id="forge" aria-label="Candidate repair comparison">

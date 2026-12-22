@@ -79,6 +79,22 @@
     }
     if (!sorted.length) cards.unshift(empty(run?.openIssues === 0 ? 'No threats recorded in this patrol.' : 'No file-level findings available.'));
     byId('threat-regions').replaceChildren(...cards);
+    const github = run?.githubIssues;
+    const githubPanel = byId('github-findings');
+    githubPanel.replaceChildren();
+    if (github) {
+      githubPanel.append(node('h3', 'GitHub issue reports', 'evidence-subtitle'));
+      githubPanel.append(node('p', github.status === 'observed' ? (github.total ?? github.issues.length) + ' open reports observed' : github.reason ?? 'GitHub issue evidence unavailable', 'muted'));
+      for (const issue of github.issues ?? []) {
+        const card = node('article', '', 'issue-card');
+        const link = node('a', '#' + issue.number + ' · ' + issue.title, 'operation-link');
+        if (issue.url?.startsWith('https://github.com/orpheusdark/Test_repo_nightwatch/issues/')) {
+          link.href = issue.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        }
+        card.append(link, node('small', 'Reported by ' + (issue.author ?? 'unknown')), node('p', issue.body ?? ''));
+        githubPanel.append(card);
+      }
+    }
     const detail = regions.get(selectedFile) ?? [];
     byId('threat-detail').replaceChildren(...detail.map(issue => {
       const card = node('article', '', 'issue-card');
@@ -281,11 +297,11 @@
   function renderDawnAndScroll() {
     const { data } = current;
     const shift = data.shifts?.find(item => item.status === 'running') ?? data.shifts?.[0];
-    const fraction = shift && shift.durationMs > 0 ? Math.max(0, Math.min(1, shift.activeMs / shift.durationMs)) : 0;
+    const fraction = shift && shift.durationMs > 0 ? Math.max(0, Math.min(1, (shift.integrity?.creditedActiveMs ?? shift.activeMs) / shift.durationMs)) : 0;
     document.body.style.setProperty('--dawn-glow', String(Math.max(0, (fraction - .65) / .35) * .35));
-    byId('dawn-status').textContent = shift ? (shift.status === 'completed' ? 'Dawn · Watch concluded' :
+    byId('dawn-status').textContent = shift ? (shift.status === 'completed' && shift.integrity?.status !== 'interrupted' ? 'Dawn · Watch concluded' :
       fraction >= .75 ? 'First light · ' + Math.round(fraction * 100) + '% elapsed' : 'Night vigil · ' + Math.round(fraction * 100) + '% elapsed') : '';
-    byId('scroll-summary').textContent = shift ? 'Watch ' + shift.status + ' · ' + Math.round(fraction * 100) + '% elapsed' : 'No shift recorded';
+    byId('scroll-summary').textContent = shift ? (shift.integrity?.status === 'interrupted' ? 'Continuity gap · ' + Math.round(fraction * 100) + '% credited' : 'Watch ' + shift.status + ' · ' + Math.round(fraction * 100) + '% elapsed') : 'No shift recorded';
     const runs = data.runs ?? [];
     const recoveries = runs.filter(item => item.status === 'completed' && (item.events ?? []).some(event => event.type === 'run_resumed')).length;
     facts(byId('scroll-facts'), [
@@ -307,7 +323,7 @@
       signatures.delete('threat');
       signatures.delete('forge');
     }
-    if (changed('threat', [run?.id, run?.openIssues, run?.issues, data.historicalRepair?.issue])) renderThreats();
+    if (changed('threat', [run?.id, run?.openIssues, run?.issues, run?.githubIssues, data.historicalRepair?.issue])) renderThreats();
     if (changed('forge', [run?.id, run?.stages?.build, run?.verification, data.historicalRepair])) renderForge();
     if (changed('ledger', [run?.id, data.runs?.map(item => [item.id, item.traces, item.stages?.build?.usage]), data.budget])) renderLedger();
     if (changed('gates', [run?.id, run?.stages?.build, run?.verification, run?.draft])) renderGates();

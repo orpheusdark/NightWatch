@@ -5,6 +5,7 @@ import { RunStore } from './store.js';
 import { readSonarOpenIssues, readSonarQualityStatus } from './sonarqube.js';
 import { collectQualityEvidence, delegateRepair, makeModelWorker, verifyRepair } from './live-workers.js';
 import { publishDraft } from './github.js';
+import { readGitHubIssueEvidence, PRIMARY_REPOSITORY, TEST_REPOSITORY } from './github-issues.js';
 
 const inspectionTool = (name, description, execute) => tool({
   name, description, inputSchema: { type: 'object', properties: {} }, execute
@@ -14,8 +15,10 @@ export async function runOmegaInspection({ root, id, runRoot = './runs', stopAft
   const mode = live ? 'live' : 'omega-inspection';
   const stages = live ? ['scout', 'plan', 'build', 'verify', 'report'] : ['scout', 'triage'];
   const target = resolve(root);
+  const repository = process.env.NIGHTWATCH_GITHUB_REPO === TEST_REPOSITORY ? TEST_REPOSITORY : PRIMARY_REPOSITORY;
   const store = new RunStore(runRoot, id);
   const previous = await store.load();
+  if (previous && (previous.repository ?? PRIMARY_REPOSITORY) !== repository) throw new Error('Refusing to resume against a different repository');
   if (previous && previous.mode !== mode) throw new Error('Refusing to resume a run with a different mode');
   if (previous && Boolean(previous.publishDrafts) !== publishDrafts) throw new Error('Refusing to change draft publishing on resume');
   if (stopAfter !== null && !stages.includes(stopAfter)) throw new Error('Invalid Omega stop stage');
@@ -31,7 +34,7 @@ export async function runOmegaInspection({ root, id, runRoot = './runs', stopAft
   if (previous?.status === 'completed') return { state: previous };
 
   const state = previous ?? {
-    id, mode, startedAt: new Date().toISOString(), status: 'running', completed: [], results: {},
+    id, mode, repository, startedAt: new Date().toISOString(), status: 'running', completed: [], results: {},
     provenance: 'omega-workflow', target, publishDrafts
   };
   async function captureSteps(steps) {
@@ -80,7 +83,9 @@ export async function runOmegaInspection({ root, id, runRoot = './runs', stopAft
       const signal = AbortSignal.timeout(15_000);
       const issues = await readSonarOpenIssues({ signal }).catch(() => ({ status: 'unknown', reason: 'SonarQube request failed' }));
       const gate = await readSonarQualityStatus({ signal }).catch(() => ({ status: 'unknown', reason: 'SonarQube request failed' }));
-      return { tests: 'not executed', sonarQualityGate: gate.qualityGate ?? 'unknown', sonarIssues: issues, eligibleForPR: false, provenance: 'omega-tool' };
+      const githubIssues = repository === TEST_REPOSITORY ?
+        await readGitHubIssueEvidence({ signal: AbortSignal.timeout(15_000) }).catch(() => ({ status: 'unknown', reason: 'GitHub request failed', total: null, issues: [] })) : null;
+      return { tests: 'not executed', sonarQualityGate: gate.qualityGate ?? 'unknown', sonarIssues: issues, githubIssues, eligibleForPR: false, provenance: 'omega-tool' };
     })
   ];
   const registry = new ToolRegistry();

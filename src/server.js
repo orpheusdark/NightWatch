@@ -5,6 +5,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderEvidenceReport } from './evidence-report.js';
+import { PRIMARY_REPOSITORY, TEST_REPOSITORY } from './github-issues.js';
+import { inspectShiftIntegrity } from './shift-evidence.js';
 
 const root = resolve(process.env.NIGHTWATCH_RUNS_DIR || './runs');
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -58,7 +60,7 @@ function summarizeRun(state) {
     report: advisory(results.report)
   };
   return {
-    id: state.id, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
+    id: state.id, repository: state.repository ?? PRIMARY_REPOSITORY, githubIssues: verify?.githubIssues ?? scout?.githubIssues ?? null, mode: state.mode, status: state.status, startedAt: state.startedAt, finishedAt: state.finishedAt,
     publishDrafts: Boolean(state.publishDrafts), completed: state.completed, failedStage: state.failedStage, failureReason: state.failureReason ?? null, stages,
     verification: verify ? { tests: verify.tests, sonarQualityGate: verify.sonarQualityGate, testEvidence: verify.testEvidence ?? null, diffHash: verify.diffHash ?? null, eligibleForPR: verify.eligibleForPR ?? false, reason: verify.reason ?? null } : null,
     mainGate: scout?.gate?.qualityGate ?? (state.mode === 'omega-inspection' ? verify?.sonarQualityGate : null),
@@ -124,7 +126,9 @@ async function snapshot() {
   for (const id of shiftNames.filter(name => /^[a-zA-Z0-9_-]{1,55}$/.test(name))) {
     const state = await readState(join(root, 'shifts', id, 'state.json'));
     if (!state || !Array.isArray(state.cycles)) continue;
-    shifts.push({ id, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
+    const log = await readFile(join(root, 'shifts', id, 'night-shift.jsonl'), 'utf8').catch(() => '');
+    const integrity = inspectShiftIntegrity(log, state);
+    shifts.push({ id, integrity, status: state.status, startedAt: state.startedAt, activeMs: state.activeMs, durationMs: state.durationMs, nextCycleAt: state.nextCycleAt ?? null, publishDrafts: Boolean(state.publishDrafts), cycles: state.cycles.length, completedCycles: state.cycles.filter(cycle => cycle.status === 'completed').length, cycleRecords: state.cycles.map(cycleEvidence) });
   }
   const byStart = (a, b) => String(b.startedAt).localeCompare(String(a.startedAt));
   const generatedAt = new Date().toISOString();
@@ -149,16 +153,25 @@ async function startPatrol(req, res, port) {
   }
   const data = JSON.parse(raw);
   if (!['inspection', 'live'].includes(data.mode)) return json(res, 400, { error: 'Invalid patrol mode.' });
+  const target = data.target ?? 'nightwatch';
+  if (!['nightwatch', 'test'].includes(target)) return json(res, 400, { error: 'Unknown patrol repository.' });
+  if (target === 'test' && data.mode !== 'inspection') return json(res, 400, { error: 'The test repository currently supports read-only inspection.' });
+  const environment = { ...process.env, NIGHTWATCH_RUNS_DIR: root };
+  if (target === 'test') {
+    environment.NIGHTWATCH_TARGET_REPO = resolve(repo, '..', 'Test_repo_nightwatch');
+    environment.NIGHTWATCH_SONAR_PROJECT = 'orpheusdark_Test_repo_nightwatch';
+    environment.NIGHTWATCH_GITHUB_REPO = TEST_REPOSITORY;
+  }
   if (manualPatrol) return json(res, 409, { error: 'A manually launched patrol is already on duty.' });
   const id = `patrol-${Date.now()}`;
   const child = spawn(process.execPath, ['src/cli.js', 'run', '--id', id, data.mode === 'live' ? '--live' : '--omega'], {
-    cwd: repo, env: { ...process.env, NIGHTWATCH_RUNS_DIR: root }, stdio: 'ignore', windowsHide: true
+    cwd: repo, env: environment, stdio: 'ignore', windowsHide: true
   });
   manualPatrol = child;
   child.once('exit', () => { manualPatrol = null; });
   child.once('error', () => { manualPatrol = null; });
   await once(child, 'spawn');
-  return json(res, 202, { id, mode: data.mode });
+  return json(res, 202, { id, mode: data.mode, target });
 }
 
 const server = createServer(async (req, res) => {

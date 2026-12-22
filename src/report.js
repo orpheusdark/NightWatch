@@ -3,6 +3,7 @@ export function makeMorningReport(state) {
   const lines = [
     '# NightWatch — Raven Dispatch', '',
     `- Patrol: ${state.id}`,
+    `- Repository: ${state.repository ?? 'orpheusdark/NightWatch'}`,
     `- Mode: **${state.mode}**`,
     `- Status: **${state.status}**`,
     `- Started: ${state.startedAt}`,
@@ -17,6 +18,10 @@ export function makeMorningReport(state) {
     if (scout.candidate) lines.push(`- Candidate: ${scout.candidate.rule} (${scout.candidate.key})`);
     for (const issue of issues?.issues ?? []) lines.push(`- ${issue.rule}: ${issue.message} (${issue.component}${issue.line ? `:${issue.line}` : ''})`);
   } else lines.push('Awaiting the Scout checkpoint.');
+  if (verify?.githubIssues) {
+    lines.push('- GitHub issue evidence: ' + (verify.githubIssues.total ?? verify.githubIssues.reason ?? 'unknown'));
+    for (const issue of verify.githubIssues.issues ?? []) lines.push('- GitHub #' + issue.number + ': ' + issue.title + ' (' + issue.url + ')');
+  }
   lines.push('', '## The War Table — Steward', '', plan?.finding ?? plan?.task ?? 'Awaiting the Planner checkpoint.');
   if (plan?.modelReceipt) lines.push('', `Omega trace: ${plan.modelReceipt.traceId}`);
   lines.push('', '## The Forge — Builder', '', `- Status: ${build?.status ?? build?.action ?? 'not completed'}`);

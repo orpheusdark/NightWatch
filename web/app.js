@@ -58,6 +58,8 @@ function duration(ms) {
 function statusLabel(status) {
   return ({ completed: 'Checkpoint saved', active: 'On watch', failed: 'Failed', skipped: 'Standby', waiting: 'Awaiting turn' })[status] ?? 'Unknown';
 }
+function isTestRun(run) { return run?.repository === 'orpheusdark/Test_repo_nightwatch'; }
+function sonarProject(run) { return isTestRun(run) ? 'orpheusdark_Test_repo_nightwatch' : 'orpheusdark_NightWatch'; }
 function currentRun() { return snapshot.runs.find(run => run.id === selectedRun) ?? snapshot.runs[0] ?? null; }
 
 function statesFor(run) {
@@ -101,7 +103,11 @@ function renderStation(run, states) {
     addFact(facts, 'Open Sonar findings', run?.openIssues);
     addFact(facts, 'Selected finding', evidence?.candidate?.rule ?? (evidence ? 'None' : null));
     if (evidence) detail = evidence.candidate?.message ?? (run.openIssues === 0 ? 'The Ranger surveyed the repository and found no open SonarQube issues.' : evidence.reason ?? 'Repository inventory captured at a durable checkpoint.');
-    addAction(actions, 'Survey SonarQube findings ↗', 'https://sonarcloud.io/project/issues?id=orpheusdark_NightWatch', true);
+    addAction(actions, 'Survey SonarQube findings ↗', 'https://sonarcloud.io/project/issues?id=' + sonarProject(run), true);
+    if (isTestRun(run)) {
+      addFact(facts, 'Open GitHub issues', run?.githubIssues?.total);
+      addAction(actions, 'Ranger issue board ↗', 'https://github.com/orpheusdark/Test_repo_nightwatch/issues', true);
+    }
   } else if (selectedStage === 'plan') {
     addFact(facts, 'Runtime', evidence?.model ? 'Omega' : null);
     addFact(facts, 'Model', evidence?.model);
@@ -120,7 +126,7 @@ function renderStation(run, states) {
     addFact(facts, 'SonarQube gate', gateFact(run?.verification?.sonarQualityGate));
     addFact(facts, 'Promotion', evidence?.eligibleForPR ? 'Eligible for review' : evidence ? 'Requires review' : null);
     if (evidence) detail = evidence.reason ?? 'Test and quality evidence recorded by the Sentinel.';
-    addAction(actions, 'Inspect the actual quality gate ↗', 'https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch', true);
+    addAction(actions, 'Inspect the actual quality gate ↗', 'https://sonarcloud.io/project/overview?id=' + sonarProject(run), true);
   } else {
     addFact(facts, 'Completed checkpoints', run ? `${run.completed.length} / 5` : null);
     addFact(facts, 'Model', evidence?.model);
@@ -166,14 +172,14 @@ function renderList(runs) {
   listSignature = signature;
   const select = $('run-select');
   select.replaceChildren(...(runs.length ? runs.map(run => {
-    const option = element('option', `${run.id} · ${run.mode} · ${run.status}`); option.value = run.id; return option;
+    const option = element('option', `${run.id} · ${isTestRun(run) ? 'Training grounds · ' : ''}${run.mode} · ${run.status}`); option.value = run.id; return option;
   }) : [element('option', 'No patrols recorded')]));
   if (selectedRun) select.value = selectedRun;
   $('runs').replaceChildren(...runs.map(run => {
     const button = element('button', '', 'run-row');
     button.type = 'button'; button.setAttribute('aria-pressed', String(run.id === selectedRun));
     const statusClass = run.status === 'completed' ? 'status-ok' : run.status === 'failed' ? 'status-bad' : 'status-warn';
-    button.append(element('strong', run.id), element('span', run.status, statusClass), element('small', `${run.mode} · ${displayDate(run.startedAt)}`));
+    button.append(element('strong', run.id), element('span', run.status, statusClass), element('small', `${isTestRun(run) ? 'Training grounds · ' : ''}${run.mode} · ${displayDate(run.startedAt)}`));
     button.addEventListener('click', () => selectRun(run.id));
     return button;
   }));
@@ -373,17 +379,21 @@ function render() {
   selectedRun = run?.id ?? null;
   $('follow-watch').setAttribute('aria-pressed', String(followWatch));
   $('follow-watch').textContent = followWatch ? 'Following latest' : 'Follow latest';
-  const measured = runs.find(item => item.mainGate && item.mainGate !== 'unknown');
+  const measured = runs.find(item => isTestRun(item) === isTestRun(run) && item.mainGate && item.mainGate !== 'unknown');
+  const project = sonarProject(run);
+  $('gate-link-main').href = 'https://sonarcloud.io/project/overview?id=' + project;
+  $('sonar-issues-link').href = 'https://sonarcloud.io/project/issues?id=' + project;
   const gate = measured?.mainGate;
   $('gate').textContent = gateLabel(gate);
   $('gate').className = `gate ${gate === 'OK' ? 'ok' : gate === 'ERROR' ? 'error' : ''}`;
   $('gate-detail').textContent = `SonarQube · ${gateFact(gate)}`;
   $('open-issues').textContent = measured?.openIssues ?? '—';
   const shift = shifts.find(item => item.status === 'running') ?? shifts[0];
-  $('shift-time').textContent = duration(shift?.activeMs);
-  $('shift-status').textContent = shift ? `${shift.status} · ${duration(shift.durationMs)} watch` : 'No watch recorded';
+  const observedMs = shift?.integrity?.creditedActiveMs ?? shift?.activeMs;
+  $('shift-time').textContent = duration(observedMs);
+  $('shift-status').textContent = shift?.integrity?.status === 'interrupted' ? 'Continuity gap · evidence incomplete' : shift ? `${shift.status} · ${duration(shift.durationMs)} watch` : 'No watch recorded';
   $('shift-cycles').textContent = shift ? `${shift.completedCycles} / ${shift.cycles}` : '—';
-  const progress = shift ? Math.min(100, shift.activeMs / shift.durationMs * 100) : 0;
+  const progress = shift ? Math.min(100, observedMs / shift.durationMs * 100) : 0;
   $('shift-progress').style.width = `${progress}%`;
   $('shift-progress').parentElement.setAttribute('aria-valuenow', String(Math.round(progress)));
   $('total').textContent = runs.length;
@@ -419,7 +429,7 @@ async function startOperation(live) {
   const controls = [$('run-live'), $('run-inspection')]; controls.forEach(button => { button.disabled = true; });
   $('action-status').textContent = live ? 'Mustering the Watch…' : 'Sending the Ranger…';
   try {
-    const response = await fetch('/api/patrols', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: live ? 'live' : 'inspection' }) });
+    const response = await fetch('/api/patrols', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: live ? 'live' : 'inspection', target: $('patrol-target').value }) });
     const receipt = await response.json();
     if (!response.ok) throw new Error(receipt.error || 'The patrol could not start');
     requestedRun = receipt.id;
@@ -427,8 +437,16 @@ async function startOperation(live) {
     $('action-status').textContent = `Patrol started · ${receipt.id}`;
     await refresh();
   } catch (error) { $('action-status').textContent = error.message; }
-  finally { controls.forEach(button => { button.disabled = false; }); }
+  finally { controls.forEach(button => { button.disabled = false; }); updatePatrolTarget(); }
 }
+
+function updatePatrolTarget() {
+  const testRealm = $('patrol-target').value === 'test';
+  $('run-live').disabled = testRealm;
+  $('run-live').title = testRealm ? 'Training grounds currently support a read-only inspection' : 'Start a live Omega patrol with the configured model';
+}
+$('patrol-target').addEventListener('change', updatePatrolTarget);
+updatePatrolTarget();
 
 function theme(light) {
   document.body.classList.toggle('light', light);

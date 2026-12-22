@@ -391,3 +391,5 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .ledger-metrics strong {font-size:23px;}
   .scroll-download {flex:1;}
 }
+.intro-actions .target-select { width:min(65%,180px);padding:7px;font-size:11px; }
+#github-findings .evidence-subtitle { margin:8px 0; }
