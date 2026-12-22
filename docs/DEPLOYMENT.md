@@ -2,7 +2,7 @@
 
 # Run a public showcase without paying for a GPU server
 
-**Recommended for a hackathon** · Publish this documentation and curated screenshots on GitHub Pages. Run the actual worker on a computer you control. Present live work by screen sharing. This keeps hosting costs at zero on an eligible public repository. Power, connectivity, provider subscriptions and model usage remain separate costs.
+[Explore Castle Black](https://orpheusdark.github.io/NightWatch/#castle) or [choose a recorded patrol](https://orpheusdark.github.io/NightWatch/#director). The published site serves a static archive from the root of the dedicated `gh-pages` branch. Use Controls → Replay to play the selected patrol. Three completed records include timestamps and outcomes. The public site does not launch jobs or connect to the operator's machine.
 
 | Component | Where it runs | Resource driver |
 | --- | --- | --- |
@@ -12,7 +12,9 @@
 | Model turns | Configured provider | Account limits and metered inference |
 | Public field guide | GitHub Pages | Static images, Markdown and bandwidth |
 
-## Option A · Share the guide for free
+## Optional alternative for forks · Publish only the documentation
+
+Changing the original project to this configuration would replace the interactive archive. Keep its source set to `gh-pages` at the branch root. Main branch commits and new local patrols do not automatically update the public snapshot. Review and sanitize every future release.
 
 1. Review the files in `docs/` for public release. The [guide home](index.md) uses relative links for the Pages project path.
 2. With repository administration access, go to **Settings → Pages → Build and deployment**. Choose **Deploy from a branch**, select **main** and **/docs**, then save. See [GitHub’s publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).

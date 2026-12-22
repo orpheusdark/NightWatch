@@ -7,7 +7,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-286658)](package.json)
 [![License](https://img.shields.io/badge/code-MIT-b99861)](LICENSE)
 
-**[Start locally](#first-patrol)　·　[Tour the castle](docs/DEMO.md)　·　[Deployment](docs/DEPLOYMENT.md)　·　[Roadmap](docs/ROADMAP.md)**
+**[Explore Castle Black](https://orpheusdark.github.io/NightWatch/#castle)　·　[Start locally](#first-patrol)　·　[Tour the castle](docs/DEMO.md)　·　[Deployment](docs/DEPLOYMENT.md)　·　[Roadmap](docs/ROADMAP.md)**
 
 </div>
 
