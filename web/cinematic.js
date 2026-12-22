@@ -335,8 +335,7 @@
     if (selectedRun) {
       const actualStage = order.find(stage => !selectedRun.completed?.includes(stage)) ?? 'report';
       selectStage(actualStage, false);
-      operationsSignature = '';
-      renderOperations(selectedRun);
+      renderOperations(selectedRun, true);
       $('replay-ravens').disabled = !dispatchRoutes(selectedRun).length;
       $('dispatch-status').textContent = 'Returned to selected patrol · ' + selectedRun.id;
       document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit: (selectedRun.issues ?? []).some(isCritical) } }));

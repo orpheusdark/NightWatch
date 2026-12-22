@@ -331,7 +331,7 @@ function renderMemory(run) {
   download.setAttribute('aria-disabled', String(!run || !events.length));
 }
 
-function renderOperations(run) {
+function renderOperations(run, force = false) {
   const issues = Array.isArray(run?.issues) ? run.issues : [];
   const critical = issues.filter(criticalIssue);
   const completeEvidence = Number.isFinite(run?.openIssues) && run.openIssues === issues.length;
@@ -340,7 +340,7 @@ function renderOperations(run) {
   document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit } }));
   audio.setFire(lit);
   const signature = JSON.stringify([run?.id, run?.status, run?.openIssues, issues, run?.events, issueFilter, $('issue-order').value, snapshot.runs.map(item => [item.id, item.status, item.events?.length])]);
-  if (signature !== operationsSignature) {
+  if (force || signature !== operationsSignature) {
     operationsSignature = signature;
     renderWarTable(run, issues, critical, completeEvidence);
     renderMemory(run);
