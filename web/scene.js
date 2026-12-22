@@ -379,7 +379,8 @@ function startScene() {
     if(!explorer.playing())controls.update(dt);
     explorer.update(dt,t);
     for(const path of paths)path.line.visible=!explorer.playing();
-    snow.visible=!(explorer.playing()?explorer.indoors():controls.inRoom());
+    const indoors = explorer.playing() ? explorer.indoors() : controls.inRoom();
+    snow.visible = !indoors;
     if(now-lastSound>85){
       lastSound=now;
       const forge=nodes.find(n=>n.stage==='build');
