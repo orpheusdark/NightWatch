@@ -1,0 +1,7 @@
+{"at":"2026-12-22T12:02:03.394Z","type":"run_started","stage":null}
+{"at":"2026-12-22T12:02:04.352Z","type":"stage_completed","stage":"scout"}
+{"at":"2026-12-22T12:02:28.685Z","type":"stage_completed","stage":"plan"}
+{"at":"2026-12-22T12:02:28.697Z","type":"stage_completed","stage":"build"}
+{"at":"2026-12-22T12:02:37.391Z","type":"stage_completed","stage":"verify"}
+{"at":"2026-12-22T12:02:49.234Z","type":"stage_completed","stage":"report"}
+{"at":"2026-12-22T12:02:49.300Z","type":"run_completed","stage":null}

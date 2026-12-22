@@ -1,0 +1,4 @@
+{"at":"2026-12-22T00:11:31.313Z","type":"run_started","stage":null}
+{"at":"2026-12-22T00:11:31.342Z","type":"stage_completed","stage":"scout"}
+{"at":"2026-12-22T00:11:32.873Z","type":"stage_completed","stage":"verify"}
+{"at":"2026-12-22T00:11:32.902Z","type":"run_completed","stage":null}

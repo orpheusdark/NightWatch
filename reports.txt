@@ -1,0 +1,59 @@
+# Recorded patrol patrol-1797940883865
+
+orpheusdark/NightWatch
+
+Main gate · OK
+
+Tests · passed
+
+2026-12-22T12:02:03.394Z run_started
+
+2026-12-22T12:02:04.352Z stage_completed scout
+
+2026-12-22T12:02:28.685Z stage_completed plan
+
+2026-12-22T12:02:28.697Z stage_completed build
+
+2026-12-22T12:02:37.391Z stage_completed verify
+
+2026-12-22T12:02:49.234Z stage_completed report
+
+2026-12-22T12:02:49.300Z run_completed
+
+# Recorded patrol patrol-1797898286635
+
+orpheusdark/Test_repo_nightwatch
+
+Main gate · unknown
+
+Tests · not executed
+
+2026-12-22T00:11:31.313Z run_started
+
+2026-12-22T00:11:31.342Z stage_completed scout
+
+2026-12-22T00:11:32.873Z stage_completed verify
+
+2026-12-22T00:11:32.902Z run_completed
+
+# Recorded patrol night-shift-2026-12-21-010
+
+orpheusdark/NightWatch
+
+Main gate · OK
+
+Tests · passed
+
+2026-12-21T17:19:32.122Z run_started
+
+2026-12-21T17:19:32.770Z stage_completed scout
+
+2026-12-21T17:19:40.331Z stage_completed plan
+
+2026-12-21T17:19:40.341Z stage_completed build
+
+2026-12-21T17:19:46.473Z stage_completed verify
+
+2026-12-21T17:19:54.783Z stage_completed report
+
+2026-12-21T17:19:54.820Z run_completed

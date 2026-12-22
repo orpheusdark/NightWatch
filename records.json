@@ -1,0 +1,205 @@
+{
+  "runs": [
+    {
+      "id": "patrol-1797940883865",
+      "repository": "orpheusdark/NightWatch",
+      "mode": "live",
+      "status": "completed",
+      "startedAt": "2026-12-22T12:02:03.384Z",
+      "finishedAt": "2026-12-22T12:02:49.296Z",
+      "completed": [
+        "scout",
+        "plan",
+        "build",
+        "verify",
+        "report"
+      ],
+      "events": [
+        {
+          "at": "2026-12-22T12:02:03.394Z",
+          "type": "run_started",
+          "stage": null
+        },
+        {
+          "at": "2026-12-22T12:02:04.352Z",
+          "type": "stage_completed",
+          "stage": "scout"
+        },
+        {
+          "at": "2026-12-22T12:02:28.685Z",
+          "type": "stage_completed",
+          "stage": "plan"
+        },
+        {
+          "at": "2026-12-22T12:02:28.697Z",
+          "type": "stage_completed",
+          "stage": "build"
+        },
+        {
+          "at": "2026-12-22T12:02:37.391Z",
+          "type": "stage_completed",
+          "stage": "verify"
+        },
+        {
+          "at": "2026-12-22T12:02:49.234Z",
+          "type": "stage_completed",
+          "stage": "report"
+        },
+        {
+          "at": "2026-12-22T12:02:49.300Z",
+          "type": "run_completed",
+          "stage": null
+        }
+      ],
+      "stages": {
+        "scout": {},
+        "plan": {},
+        "build": {
+          "status": "skipped"
+        },
+        "verify": {},
+        "report": {}
+      },
+      "mainGate": "OK",
+      "openIssues": 0,
+      "issues": [],
+      "verification": {
+        "tests": "passed"
+      },
+      "report": "# Recorded patrol patrol-1797940883865\n\norpheusdark/NightWatch\n\nMain gate · OK\n\nTests · passed\n\n2026-12-22T12:02:03.394Z run_started\n\n2026-12-22T12:02:04.352Z stage_completed scout\n\n2026-12-22T12:02:28.685Z stage_completed plan\n\n2026-12-22T12:02:28.697Z stage_completed build\n\n2026-12-22T12:02:37.391Z stage_completed verify\n\n2026-12-22T12:02:49.234Z stage_completed report\n\n2026-12-22T12:02:49.300Z run_completed",
+      "traces": [],
+      "activity": null,
+      "githubIssues": null,
+      "draft": null
+    },
+    {
+      "id": "patrol-1797898286635",
+      "repository": "orpheusdark/Test_repo_nightwatch",
+      "mode": "omega-inspection",
+      "status": "completed",
+      "startedAt": "2026-12-22T00:11:31.309Z",
+      "finishedAt": "2026-12-22T00:11:32.900Z",
+      "completed": [
+        "scout",
+        "verify"
+      ],
+      "events": [
+        {
+          "at": "2026-12-22T00:11:31.313Z",
+          "type": "run_started",
+          "stage": null
+        },
+        {
+          "at": "2026-12-22T00:11:31.342Z",
+          "type": "stage_completed",
+          "stage": "scout"
+        },
+        {
+          "at": "2026-12-22T00:11:32.873Z",
+          "type": "stage_completed",
+          "stage": "verify"
+        },
+        {
+          "at": "2026-12-22T00:11:32.902Z",
+          "type": "run_completed",
+          "stage": null
+        }
+      ],
+      "stages": {
+        "scout": {},
+        "plan": null,
+        "build": null,
+        "verify": {},
+        "report": null
+      },
+      "mainGate": "unknown",
+      "openIssues": 0,
+      "issues": [],
+      "verification": {
+        "tests": "not executed"
+      },
+      "report": "# Recorded patrol patrol-1797898286635\n\norpheusdark/Test_repo_nightwatch\n\nMain gate · unknown\n\nTests · not executed\n\n2026-12-22T00:11:31.313Z run_started\n\n2026-12-22T00:11:31.342Z stage_completed scout\n\n2026-12-22T00:11:32.873Z stage_completed verify\n\n2026-12-22T00:11:32.902Z run_completed",
+      "traces": [],
+      "activity": null,
+      "githubIssues": null,
+      "draft": null
+    },
+    {
+      "id": "night-shift-2026-12-21-010",
+      "repository": "orpheusdark/NightWatch",
+      "mode": "live",
+      "status": "completed",
+      "startedAt": "2026-12-21T17:19:32.118Z",
+      "finishedAt": "2026-12-21T17:19:54.818Z",
+      "completed": [
+        "scout",
+        "plan",
+        "build",
+        "verify",
+        "report"
+      ],
+      "events": [
+        {
+          "at": "2026-12-21T17:19:32.122Z",
+          "type": "run_started",
+          "stage": null
+        },
+        {
+          "at": "2026-12-21T17:19:32.770Z",
+          "type": "stage_completed",
+          "stage": "scout"
+        },
+        {
+          "at": "2026-12-21T17:19:40.331Z",
+          "type": "stage_completed",
+          "stage": "plan"
+        },
+        {
+          "at": "2026-12-21T17:19:40.341Z",
+          "type": "stage_completed",
+          "stage": "build"
+        },
+        {
+          "at": "2026-12-21T17:19:46.473Z",
+          "type": "stage_completed",
+          "stage": "verify"
+        },
+        {
+          "at": "2026-12-21T17:19:54.783Z",
+          "type": "stage_completed",
+          "stage": "report"
+        },
+        {
+          "at": "2026-12-21T17:19:54.820Z",
+          "type": "run_completed",
+          "stage": null
+        }
+      ],
+      "stages": {
+        "scout": {},
+        "plan": {},
+        "build": {
+          "status": "skipped"
+        },
+        "verify": {},
+        "report": {}
+      },
+      "mainGate": "OK",
+      "openIssues": 0,
+      "issues": [],
+      "verification": {
+        "tests": "passed"
+      },
+      "report": "# Recorded patrol night-shift-2026-12-21-010\n\norpheusdark/NightWatch\n\nMain gate · OK\n\nTests · passed\n\n2026-12-21T17:19:32.122Z run_started\n\n2026-12-21T17:19:32.770Z stage_completed scout\n\n2026-12-21T17:19:40.331Z stage_completed plan\n\n2026-12-21T17:19:40.341Z stage_completed build\n\n2026-12-21T17:19:46.473Z stage_completed verify\n\n2026-12-21T17:19:54.783Z stage_completed report\n\n2026-12-21T17:19:54.820Z run_completed",
+      "traces": [],
+      "activity": null,
+      "githubIssues": null,
+      "draft": null
+    }
+  ],
+  "generatedAt": "2026-12-22T12:02:49.296Z",
+  "updatedAt": "2026-12-22T12:02:49.296Z",
+  "shifts": [],
+  "historicalRepair": null,
+  "budget": {}
+}
