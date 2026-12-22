@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/watch.svg" width="100%" alt="NightWatch • The Night Shift • Autonomous repository maintenance">
+<img src="docs/assets/hero.jpg" width="100%" alt="NightWatch • The Night Shift • Autonomous repository maintenance">
 
 [![NightWatch CI](https://github.com/orpheusdark/NightWatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/orpheusdark/NightWatch/actions/workflows/ci.yml)
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=orpheusdark_NightWatch&metric=alert_status)](https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch)
@@ -23,7 +23,9 @@ Built for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nigh
 
 *Captured examples. Open the local dashboard for your own timestamps and results.*
 
-## First patrol
+<a id="first-patrol"></a>
+
+![The First Patrol](docs/assets/warroom.jpg)
 
 Install Git and Node.js 22.18 or newer. Open a terminal in VS Code and run the following.
 
@@ -36,12 +38,23 @@ npm run demo
 npm start
 ```
 
-Open [Castle Black](http://127.0.0.1:4173/#castle) in a WebGL 2 browser. Reveal the right rail and inspect the recorded run. Read `runs/demo.md` even if your device cannot render the castle. Stop the dashboard with **Ctrl+C**.
+Open [Castle Black](http://127.0.0.1:4173/#castle) in a WebGL 2 browser. Use **Services** on the left for findings and reports. On the right, **Controls** groups patrols, exploration and replay. Read `runs/demo.md` even if your device cannot render the castle. Stop the dashboard with **Ctrl+C**.
 
 > [!TIP]
 > The demo is deterministic. It needs no model credentials and makes no repairs. For real read-only data, follow the [inspection walkthrough](docs/DEMO.md). Opening the dashboard alone starts no work.
 
-## The five stations
+![The Five Stations](docs/assets/forge.jpg)
+
+| Station | Evidence to inspect |
+| --- | --- |
+| Watchtower | Checked-out revision, SonarQube findings and gate. GitHub issues are a separate source. |
+| War table | Omega's assessment and the selected finding, if any. |
+| Forge | Isolated clone, changed file, diff and reported model usage when available. |
+| Wall | Local test results and the scope of the gate. A green main branch cannot certify a new patch. |
+| Ravenry | Handover, event history and remaining decisions. |
+
+<details>
+<summary>Trace the patrol and the draft review path</summary>
 
 ```mermaid
 flowchart LR
@@ -54,15 +67,10 @@ flowchart LR
   D --> H[Human review]
 ```
 
-| Station | Evidence to inspect |
-| --- | --- |
-| Watchtower | Checked-out revision, SonarQube findings and gate. GitHub issues are a separate source. |
-| War table | Omega's assessment and the selected finding, if any. |
-| Forge | Isolated clone, changed file, diff and reported model usage when available. |
-| Wall | Local test results and the scope of the gate. A green main branch cannot certify a new patch. |
-| Ravenry | Handover, event history and remaining decisions. |
+</details>
 
-## Choose your shift
+<details>
+<summary>Choose a shift · commands and model usage</summary>
 
 | Mode | What runs | Model use |
 | --- | --- | --- |
@@ -71,12 +79,14 @@ flowchart LR
 | `node src/cli.js run --id live-01 --live` | Real planning, bounded repair if eligible, tests and report | Yes |
 | `npm run watch -- --id overnight-01 --hours 6 --interval-minutes 30` | Repeated live patrols on an awake host | Repeated |
 
+</details>
+
 > [!IMPORTANT]
 > Configure [integrations](docs/INTEGRATIONS.md) before live use. Automated repair currently targets `javascript:S9383` only. Draft publication requires explicit CLI opt-in. There is no auto-merge. Training Grounds is inspection-only in the dashboard.
 
 **Evidence status** · A six-hour schedule is configurable. The first trial had a long heartbeat gap and does not establish six continuous hours. Check credited time, cycle outcomes and gaps before claiming completion.
 
-## Field library
+![The Hall of Records](docs/assets/memory-tree.jpg)
 
 | Guide | What you can do |
 | --- | --- |

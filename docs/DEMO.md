@@ -21,6 +21,18 @@ node src/cli.js run --id inspection-01 --omega
 
 Between commands inspect `runs/inspection-01.json` and `runs/omega/inspection-01/checkpoint.json`. After resume, compare the completed stages and `runs/inspection-01.jsonl`. The second step queries quality data. An unavailable service yields unknown evidence. Inspection does not run the test suite or commission a patch.
 
+## Find a service
+
+Use the **Services** handle on the left to inspect findings, plans, tests, costs or reports. On the right, open **Controls** and choose a task.
+
+| Section | What you can do |
+| --- | --- |
+| Patrol | Check the selected stronghold, choose a record and open inspection or live controls |
+| Explore | Walk the castle, follow an agent, choose a camera or adjust graphics |
+| Replay | Play the selected record, seek through events and open the archives |
+
+Replay advances after rendered frames. Each event gets between 1.8 and 8 seconds of presentation time based on its distance to the next timestamp. Slow rendering can extend playback. The displayed timestamps always come from the original record.
+
 ## Controls
 
 | Input | Action |
