@@ -59,7 +59,7 @@
   function showRoute(route, scroll = true) {
     currentRoute = route;
     $('story-view').hidden = route !== 'story';
-    $('castle-view').hidden = route !== 'story' && route !== 'castle';
+    $('castle-view').hidden = route !== 'castle';
     $('service-view').hidden = !routes[route];
     closeCompass();
     movePanels(route);
@@ -86,6 +86,8 @@
   function cancelTransition() {
     clearTimeout(routeTimer); clearTimeout(overlayTimer); clearTimeout(finishTimer);
     $('portal-transition').hidden = true;
+    $('castle-arrival').hidden = true;
+    document.body.classList.remove('arriving-castle');
     document.body.classList.remove('entering-station');
     document.dispatchEvent(new Event('nightwatch:portal-end'));
   }
@@ -95,6 +97,10 @@
     if (replay && route !== 'castle') stopReplay();
     cancelTransition();
     if (location.hash !== '#' + route && options.history !== false) history.pushState(null, '', '#' + route);
+    if (route === 'castle' && currentRoute !== 'castle' && !reduced() && !options.skipArrival) {
+      arriveAtCastle();
+      return;
+    }
     const stage = stageForRoute[route];
     const travel = options.portal && stage && !reduced() && !$('castle-view').hidden;
     if (!travel) { showRoute(route); return; }
@@ -167,7 +173,7 @@
       if (!event.target.closest('.compass-wrap')) closeCompass();
     });
     document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || document.body.classList.contains('opening-active')) return;
       if (!$('compass-menu').hidden) { closeCompass(); $('compass-toggle').focus(); }
       else if (replay) stopReplay();
       else if (currentRoute !== 'castle') navigate('castle');
@@ -175,15 +181,92 @@
     document.addEventListener('nightwatch:navigate', event => navigate(event.detail.route, { portal: Boolean(event.detail.portal) }));
   }
 
+  function arriveAtCastle() {
+    const arrival = $('castle-arrival');
+    arrival.hidden = false;
+    document.body.classList.add('arriving-castle');
+    routeTimer = setTimeout(() => {
+      showRoute('castle');
+      document.dispatchEvent(new Event('nightwatch:castle-arrival'));
+    }, 1900);
+    finishTimer = setTimeout(cancelTransition, 3500);
+  }
+
+  function bindRelics() {
+    for (const [id, route] of [['relic-compass', 'castle'], ['relic-sword', 'forge']]) {
+      const relic = $(id);
+      let drag = null, moved = false;
+      const position = (x, y) => {
+        relic.style.left = Math.max(4, Math.min(innerWidth - relic.offsetWidth - 4, x)) + 'px';
+        relic.style.top = Math.max(4, Math.min(innerHeight - relic.offsetHeight - 4, y)) + 'px';
+        relic.style.right = 'auto'; relic.style.bottom = 'auto';
+      };
+      relic.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        const rect = relic.getBoundingClientRect();
+        drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+        moved = false;
+        relic.setPointerCapture(event.pointerId);
+      });
+      relic.addEventListener('pointermove', event => {
+        if (!drag) return;
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 5) moved = true;
+        if (moved) position(drag.left + dx, drag.top + dy);
+      });
+      relic.addEventListener('pointerup', () => { drag = null; });
+      relic.addEventListener('pointercancel', () => { drag = null; moved = false; });
+      relic.addEventListener('click', event => {
+        if (moved && event.detail !== 0) { moved = false; return; }
+        navigate(route, { portal: route === 'forge' });
+      });
+      addEventListener('resize', () => {
+        if (relic.style.left) position(relic.offsetLeft, relic.offsetTop);
+      });
+    }
+  }
+
   function bindOpening() {
-    const seal = $('opening-seal');
-    let visited = false;
-    try { visited = sessionStorage.getItem('nightwatch-opening') === '1'; sessionStorage.setItem('nightwatch-opening', '1'); } catch { /* session unavailable */ }
-    const hide = () => { seal.hidden = true; };
-    $('skip-opening').addEventListener('click', hide);
-    if (visited || reduced() || hashRoute() !== 'story') { hide(); return; }
-    document.addEventListener('nightwatch:evidence', () => setTimeout(hide, 400), { once: true });
-    setTimeout(hide, 2200);
+    const seal = $('opening-seal'), oath = $('seal-oath'), loader = $('seal-loader');
+    const oathText = 'We stand watch over the code.\nWe seek the faults beyond the Wall, forge repairs, and prove them worthy.\nWe keep our memories through every storm, and send word at first light.\nUntil dawn, our watch endures.';
+    const output = $('oath-text'), enter = $('enter-opening'), skip = $('skip-opening');
+    const header = document.querySelector('.navigation'), relics = document.querySelector('.travel-relics');
+    let timer, index = 0, finished = false;
+    const lock = value => {
+      document.body.classList.toggle('opening-active', value);
+      header.inert = value; $('main').inert = value; relics.inert = value;
+    };
+    const showMain = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer); lock(false);
+      seal.hidden = true;
+      if (currentRoute === 'castle' && !reduced()) arriveAtCastle();
+    };
+    const completeOath = () => {
+      output.textContent = oathText;
+      output.classList.add('oath-complete');
+      enter.hidden = false;
+      enter.focus({ preventScroll: true });
+      timer = setTimeout(showMain, 3500);
+    };
+    const type = () => {
+      if (finished) return;
+      output.textContent = oathText.slice(0, ++index);
+      if (index >= oathText.length) { completeOath(); return; }
+      timer = setTimeout(type, oathText[index - 1] === '\n' ? 220 : 25);
+    };
+    const revealOath = () => {
+      if (finished) return;
+      loader.hidden = true; oath.hidden = false;
+      if (reduced()) completeOath();
+      else type();
+    };
+    lock(true);
+    skip.addEventListener('click', showMain);
+    enter.addEventListener('click', showMain);
+    skip.focus({ preventScroll: true });
+    timer = setTimeout(revealOath, reduced() ? 100 : 1600);
   }
 
   function timelineRecord() { return data.runs.find(run => run.id === timelineRunId) ?? selectedRun ?? data.runs[0]; }
@@ -262,6 +345,7 @@
     $('director-dock').hidden = false;
     $('director-record').textContent = replay.record.id;
     $('director-caption').textContent = describeEvent(event);
+    $('castle-activity').textContent = 'Recorded replay · ' + describeEvent(event);
     $('director-position').textContent = (replay.index + 1) + ' of ' + replay.events.length + ' recorded events';
     $('director-seek').max = String(replay.events.length - 1);
     $('director-seek').value = String(replay.index);
@@ -307,7 +391,7 @@
     stopReplay();
     selectRun(record.id);
     replay = { record, events: record.events.slice(), index: 0, playing: true, timer: null };
-    navigate('castle');
+    navigate('castle', { skipArrival: true });
     document.dispatchEvent(new Event('nightwatch:cancel-dispatches'));
     document.dispatchEvent(new CustomEvent('nightwatch:focus', { detail: { stage: null } }));
     applyReplay();
@@ -336,6 +420,7 @@
       const actualStage = order.find(stage => !selectedRun.completed?.includes(stage)) ?? 'report';
       selectStage(actualStage, false);
       renderOperations(selectedRun, true);
+      renderCastleActivity();
       $('replay-ravens').disabled = !dispatchRoutes(selectedRun).length;
       $('dispatch-status').textContent = 'Returned to selected patrol · ' + selectedRun.id;
       document.dispatchEvent(new CustomEvent('nightwatch:signal', { detail: { lit: (selectedRun.issues ?? []).some(isCritical) } }));
@@ -414,6 +499,14 @@
     }
   }
 
+  function renderCastleActivity() {
+    const state = statesFor(selectedRun);
+    const active = order.filter(stage => state[stage] === 'active');
+    $('castle-activity').textContent = active.length ? active.map(stageTitle).join(' · ') + ' · Agent at work' :
+      selectedRun ? 'Watch record · ' + selectedRun.status : 'Awaiting patrol evidence';
+    $('relic-forge-status').textContent = 'Forge · ' + statusLabel(state.build);
+  }
+
   function bindRuntime() {
     document.addEventListener('nightwatch:evidence', event => {
       data = event.detail.data;
@@ -422,6 +515,7 @@
       renderTimeline();
       renderEmergency();
       renderTraining();
+      renderCastleActivity();
       if (replay) applyReplay();
     });
     document.addEventListener('nightwatch:inspect-run', event => {
@@ -460,6 +554,7 @@
     $('command-toggle').setAttribute('aria-expanded', String(expanded));
   });
   bindNavigation();
+  bindRelics();
   bindOpening();
   bindTimeline();
   bindRuntime();

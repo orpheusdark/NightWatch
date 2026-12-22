@@ -58,6 +58,28 @@ function startScene() {
     renderer.domElement.style.opacity = '1';
   }, undefined, () => { renderer.domElement.style.opacity = '0'; });
 
+  // A miniature cloaked ranger appears only at a stage with an active agent.
+  function makeRanger() {
+    const ranger = new THREE.Group();
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: .92 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8b9daa, metalness: .8, roughness: .4 });
+    const cloak = new THREE.Mesh(new THREE.ConeGeometry(.12, .38, 8), cloth);
+    cloak.position.y = .22;
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(.085, 12, 8), cloth);
+    hood.position.y = .45;
+    const lantern = new THREE.Mesh(new THREE.BoxGeometry(.077, .11, .077), new THREE.MeshStandardMaterial({ color: 0xffc47e, emissive: 0xffb15b, emissiveIntensity: 2.5 }));
+    lantern.position.set(.13,.19,.05);
+    const legs = [-1, 1].map(side => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.029,.026,.17,8), steel);
+      leg.position.set(side * .055,.035,0);
+      ranger.add(leg);
+      return leg;
+    });
+    ranger.add(cloak,hood,lantern);
+    ranger.visible = false;
+    return { ranger, legs };
+  }
+
   const nodes = landmarks.map(point => {
     const group = new THREE.Group();
     group.position.copy(world(point.x, point.y, .25));
@@ -73,9 +95,10 @@ function startScene() {
     const workRing = new THREE.Mesh(new THREE.TorusGeometry(.4, .018, 6, 32, Math.PI * 1.4), workMaterial);
     workRing.position.z = .12;
     workRing.visible = false;
-    group.add(orb, ring, halo, workRing);
+    const worker = makeRanger();
+    group.add(orb, ring, halo, workRing, worker.ranger);
     scene.add(group);
-    return { ...point, group, orb, ring, halo, material, ringMaterial, haloMaterial, workRing, workMaterial, state: 'waiting' };
+    return { ...point, group, orb, ring, halo, material, ringMaterial, haloMaterial, workRing, workMaterial, worker, state: 'waiting' };
   });
 
   const edges = nodes.slice(0, -1).map((source, index) => {
@@ -226,6 +249,13 @@ function startScene() {
     portalGroup.visible = false;
     focus(activeStage);
   }
+  function descend() {
+    if (motionPreference.matches) return;
+    camera.zoom = .78;
+    camera.position.y = 3.8;
+    viewCenter.set(0,0);
+    desiredZoom = 1;
+  }
   function update(states) {
     for (const node of nodes) {
       node.state = states[node.stage] || 'waiting';
@@ -234,6 +264,7 @@ function startScene() {
       node.ringMaterial.color.setHex(color); node.haloMaterial.color.setHex(color);
       node.material.emissiveIntensity = node.state === 'active' ? 1.8 : .65;
       node.workRing.visible = node.state === 'active';
+      node.worker.ranger.visible = node.state === 'active';
     }
     for (const edge of edges) {
       const running = edge.destination.state === 'active';
@@ -266,7 +297,13 @@ function startScene() {
         const pulse = node.state === 'active' ? 1 + .26 * Math.sin(t * 3.6) : 1;
         node.halo.scale.setScalar(pulse);
         node.orb.rotation.z = t * .3;
-        if (node.workRing.visible) { node.workRing.rotation.z = t * 1.7; node.workMaterial.opacity = .35 + .25 * Math.sin(t * 4); }
+        if (node.workRing.visible) {
+          node.workRing.rotation.z = t * 1.7; node.workMaterial.opacity = .35 + .25 * Math.sin(t * 4);
+          const pace = t * 1.5;
+          node.worker.ranger.position.set(Math.sin(pace) * .48, -.38, .54);
+          node.worker.ranger.rotation.y = Math.cos(pace) > 0 ? .45 : -.45;
+          node.worker.legs.forEach((leg,index) => { leg.rotation.x = Math.sin(t * 9 + index * Math.PI) * .55; });
+        }
       }
       projected.copy(node.group.position).project(camera);
       pins.get(node.stage).style.left = `${THREE.MathUtils.clamp((projected.x * .5 + .5) * width, 18, width - 18)}px`;
@@ -309,7 +346,7 @@ function startScene() {
   focus(activeStage);
   if (motionPreference.matches) renderer.render(scene, camera);
   requestAnimationFrame(animate);
-  return { update, focus, dispatch, cancelFlights, travel, endTravel, setSignal: lit => { signalLit = lit; } };
+  return { update, focus, dispatch, cancelFlights, travel, endTravel, descend, setSignal: lit => { signalLit = lit; } };
 }
 
 const controller = startScene();
@@ -322,3 +359,59 @@ document.addEventListener('nightwatch:dispatches', event => controller?.dispatch
 document.addEventListener('nightwatch:cancel-dispatches', () => controller?.cancelFlights());
 document.addEventListener('nightwatch:portal', event => controller?.travel(event.detail.stage));
 document.addEventListener('nightwatch:portal-end', () => controller?.endTravel());
+document.addEventListener('nightwatch:castle-arrival', () => controller?.descend());
+
+// These original metal artifacts remain usable shortcuts while the viewer travels.
+function createRelic(hostElement, kind) {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' }); }
+  catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setSize(74,74,false);
+  hostElement.append(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36,1,.1,20);
+  camera.position.set(0,0,4.8);
+  scene.add(new THREE.AmbientLight(0xa9c9e0,2.2));
+  const light = new THREE.DirectionalLight(0xffd5a8,4);
+  light.position.set(-3,4,5); scene.add(light);
+  const metal = new THREE.MeshStandardMaterial({ color: 0xb7a074, metalness: .82, roughness: .28 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x273848, metalness: .54, roughness: .39 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc3d9e3, metalness: .9, roughness: .22 });
+  const object = new THREE.Group();
+  function mesh(geometry, material, x=0, y=0, z=0) {
+    const item = new THREE.Mesh(geometry,material); item.position.set(x,y,z); object.add(item); return item;
+  }
+  if (kind === 'compass') {
+    mesh(new THREE.TorusGeometry(.78,.09,10,48),metal);
+    mesh(new THREE.TorusGeometry(.60,.025,8,48),steel,0,0,.025);
+    mesh(new THREE.CylinderGeometry(.68,.68,.07,48),dark).rotation.x = Math.PI / 2;
+    for (let index=0;index<8;index++) {
+      const angle = index * Math.PI / 4;
+      mesh(new THREE.BoxGeometry(.045,.15,.05),metal,Math.sin(angle)*.59,Math.cos(angle)*.59,.08).rotation.z = -angle;
+    }
+    mesh(new THREE.ConeGeometry(.13,.65,4),steel,0,.26,.12);
+    mesh(new THREE.ConeGeometry(.11,.49,4),metal,0,-.23,.12).rotation.z = Math.PI;
+    mesh(new THREE.SphereGeometry(.075,12,8),metal,0,0,.13);
+  } else {
+    mesh(new THREE.ConeGeometry(.13,1.25,4),steel,0,.29,0);
+    mesh(new THREE.BoxGeometry(.22,.47,.1),steel,0,-.32,0);
+    mesh(new THREE.BoxGeometry(.7,.13,.17),metal,0,-.58,0);
+    mesh(new THREE.CylinderGeometry(.08,.08,.42,10),dark,0,-.84,0);
+    for (let index=0;index<4;index++) mesh(new THREE.TorusGeometry(.082,.018,6,14),metal,0,-.72-index*.08,0).rotation.x = Math.PI/2;
+    mesh(new THREE.SphereGeometry(.13,12,8),metal,0,-1.09,0);
+    object.rotation.z = -.48;
+  }
+  scene.add(object);
+  function animate(now) {
+    if (!document.hidden && !document.body.classList.contains('opening-active')) {
+      if (!motionPreference.matches) { object.rotation.y = Math.sin(now / 1600) * .52; object.rotation.x = Math.sin(now / 2100) * .13; }
+      renderer.render(scene,camera);
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+for (const [id,kind] of [['relic-compass','compass'],['relic-sword','sword']]) {
+  const mountPoint = document.querySelector('#' + id + ' .relic-model');
+  if (mountPoint) createRelic(mountPoint,kind);
+}

@@ -51,11 +51,21 @@
   </header>
   <div id="opening-seal" class="opening-seal">
     <div class="seal-emblem"><span class="mark" aria-hidden="true"><i></i><b></b></span></div>
-    <p>NightWatch</p>
-    <span class="seal-progress"></span>
-    <small>Opening the gates…</small>
+    <div id="seal-loader" class="seal-loader">
+      <p class="seal-name">NightWatch</p><span class="seal-progress" aria-hidden="true"></span>
+      <small>Summoning the night shift...</small>
+    </div>
+    <div id="seal-oath" class="seal-oath" hidden>
+      <span class="eyebrow">THE OATH OF THE NIGHT SHIFT</span>
+      <h1>While the realm sleeps.</h1>
+      <p id="oath-text" aria-hidden="true"></p>
+      <p class="sr-only">We stand watch over the code. We seek the faults beyond the Wall, forge repairs, and prove them worthy. We keep our memories through every storm, and send word at first light. Until dawn, our watch endures.</p>
+      <button id="enter-opening" class="primary" type="button" hidden>Begin the Watch <span aria-hidden="true">↗</span></button>
+    </div>
     <button id="skip-opening" class="quiet" type="button">Skip opening</button>
   </div>
+  <div id="castle-arrival" class="castle-arrival" hidden><div class="arrival-landscape"></div><div class="arrival-clouds"></div><div class="arrival-clouds cloud-foreground"></div><div class="arrival-caption"><span class="eyebrow">THE KINGDOM OF WINTER</span><p>Castle Black</p><small>Descending to the Wall</small></div></div>
+  <aside class="travel-relics" aria-label="Moveable shortcuts"><button class="travel-relic compass-relic" id="relic-compass" type="button" aria-label="Compass, drag to move or activate to enter Castle Black"><span class="relic-model" aria-hidden="true"></span><span class="relic-caption">Compass</span></button><button class="travel-relic sword-relic" id="relic-sword" type="button" aria-label="Forge blade, drag to move or activate to inspect the Forge"><span class="relic-model" aria-hidden="true"></span><span class="relic-caption" id="relic-forge-status">Forge</span></button></aside>
   <div id="portal-transition" class="portal-transition" hidden><div class="portal-rings" aria-hidden="true"></div><p id="portal-label" role="status">Entering the Watch</p></div>
   <main id="main" class="cinematic-main">
     <section id="story-view" class="story-view" aria-label="The story of NightWatch">
@@ -82,13 +92,13 @@
     </section>
     <section id="castle-view" class="castle-view" aria-label="Castle Black live operations">
       <div id="operations" class="command-dock">
-        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>
+        <div class="command-dock-title"><p class="eyebrow"><span class="live-dot" id="runtime-dot"></span><span id="connection" role="status">Connecting to the Watch</span></p><h1>Castle Black</h1><p id="castle-record" class="castle-record"></p></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button><button type="button" id="command-toggle" class="quiet" aria-expanded="false" aria-controls="patrol-controls">Patrol controls <span aria-hidden="true">⌄</span></button>
       <div class="intro-actions" id="patrol-controls" hidden><div class="run-select-header"><label class="select-label" for="patrol-target">Patrol repository</label><select id="patrol-target" class="target-select"><option value="nightwatch">NightWatch</option><option value="test">Training grounds</option></select></div><div class="run-select-header"><label class="select-label" for="run-select">Select a watch record</label><button id="follow-watch" class="quiet" type="button" aria-pressed="true">Following latest</button></div><select id="run-select" aria-label="Select run"><option>No patrols recorded</option></select><div class="action-row"><button class="secondary" id="run-inspection" type="button" title="Start a read-only repository inspection">Send a ranger</button><button class="primary" id="run-live" type="button" title="Start a live Omega patrol with the configured model">Muster the Watch <span aria-hidden="true">↗</span></button></div><p id="action-status" class="action-status" role="status"></p></div>
 
       </div>
     <section id="fortress" class="command-map" aria-label="Interactive operational fortress map">
       <article class="map-panel">
-        <div class="map-header"><div><p class="eyebrow">CASTLE BLACK / COMMAND MAP</p><h2>Stations of the Watch</h2></div><button type="button" class="quiet" id="reset-map">Survey the realm <span aria-hidden="true">⌖</span></button></div>
+        <h2 class="sr-only">Stations of the Watch</h2>
     <section class="status-strip" aria-label="Live operations overview">
       <article><p>The Wall <a id="gate-link-main" href="https://sonarcloud.io/project/overview?id=orpheusdark_NightWatch" target="_blank" rel="noopener noreferrer" aria-label="Open SonarQube dashboard">↗</a></p><strong id="gate" class="gate">Unknown</strong><small id="gate-detail">SonarQube quality gate</small></article>
       <article><p>Threats beyond the Wall</p><strong id="open-issues">—</strong><small>Open SonarQube findings</small></article>
@@ -100,7 +110,7 @@
           <div class="map-shade" aria-hidden="true"></div>
 
 
-          <div id="station-preview" class="station-preview" hidden></div>
+          <div id="station-preview" class="station-preview" hidden></div><div class="castle-activity" id="castle-activity" role="status">Awaiting patrol evidence</div>
           <div class="map-nodes" id="map-nodes">
             <button type="button" class="map-pin" data-stage="scout" aria-label="Watchtower, Scout" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>WATCHTOWER</b><small>Scout</small></span></button>
             <button type="button" class="map-pin" data-stage="plan" aria-label="War table, Planner" aria-pressed="false"><span class="pin-orb"></span><span class="pin-text"><b>WAR TABLE</b><small>Planner</small></span></button>
